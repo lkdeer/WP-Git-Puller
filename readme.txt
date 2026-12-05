@@ -19,8 +19,8 @@ WP-Git-Puller 保留原有站点代码同步功能：只在 WordPress 仪表盘�
 * 用户只需选择 `国内（Gitee）` 或 `海外（GitHub）`。
 * 插件自动切换公开 HTTPS 更新地址，用户无需手动填写。
 * 不使用 SSH 密钥，不需要用户向插件仓库添加部署公钥。
-* 国内更新包：`https://gitee.com/lkdeer/WP-Git-Puller/repository/archive/main.zip`
-* 海外更新包：`https://github.com/lkdeer/WP-Git-Puller/archive/refs/heads/main.zip`
+* 国内更新接口：`https://gitee.com/api/v5/repos/lkdeer/WP-Git-Puller`
+* 海外更新接口：`https://api.github.com/repos/lkdeer/WP-Git-Puller`
 * 版本号从公开 `readme.txt` 的 `Stable tag` 读取。
 * 插件自身更新只影响 `/wp-content/plugins/wp-git-puller/`。
 
@@ -44,7 +44,7 @@ WP-Git-Puller 保留原有站点代码同步功能：只在 WordPress 仪表盘�
 * 更新环境：国内（Gitee）或海外（GitHub）。
 * 仓库地址只读显示，由插件自动切换。
 * 不需要 SSH 密钥、部署公钥或私钥文件。
-* 更新通过 WordPress `Plugin_Upgrader` 从公开 HTTPS ZIP 安装。
+* 更新通过公开 HTTPS API 获取文件树与文件内容，逐文件安装，不依赖 ZIP 下载。
 
 == Usage ==
 

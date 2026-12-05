@@ -20,10 +20,10 @@ class WP_Git_Puller {
 	const OPTION_CONNECTION     = 'wp_git_puller_connection';
 	const SELF_REPO_GITEE_HTTPS  = 'https://gitee.com/lkdeer/WP-Git-Puller';
 	const SELF_REPO_GITHUB_HTTPS = 'https://github.com/lkdeer/WP-Git-Puller';
+	const SELF_API_GITEE  = 'https://gitee.com/api/v5/repos/lkdeer/WP-Git-Puller';
+	const SELF_API_GITHUB = 'https://api.github.com/repos/lkdeer/WP-Git-Puller';
 	const SELF_README_GITEE = 'https://gitee.com/lkdeer/WP-Git-Puller/raw/main/readme.txt';
-	const SELF_ZIP_GITEE    = 'https://gitee.com/lkdeer/WP-Git-Puller/repository/archive/main.zip';
 	const SELF_README_GITHUB = 'https://raw.githubusercontent.com/lkdeer/WP-Git-Puller/main/readme.txt';
-	const SELF_ZIP_GITHUB    = 'https://github.com/lkdeer/WP-Git-Puller/archive/refs/heads/main.zip';
 	const OPTION_SELF_CHANNEL = 'wp_git_puller_self_channel';
 
 	/**
@@ -624,8 +624,36 @@ class WP_Git_Puller {
 		return 'github' === $this->get_self_channel() ? self::SELF_README_GITHUB : self::SELF_README_GITEE;
 	}
 
-	private function get_self_zip_url() {
-		return 'github' === $this->get_self_channel() ? self::SELF_ZIP_GITHUB : self::SELF_ZIP_GITEE;
+	private function get_self_api_base() {
+		return 'github' === $this->get_self_channel() ? self::SELF_API_GITHUB : self::SELF_API_GITEE;
+	}
+
+	private function api_get_json( $url ) {
+		foreach ( array( true, false ) as $sslverify ) {
+			$response = wp_remote_get(
+				$url,
+				array(
+					'timeout'     => 15,
+					'redirection' => 5,
+					'sslverify'   => $sslverify,
+					'headers'     => array(
+						'Accept'     => 'application/json',
+						'User-Agent' => 'WP-Git-Puller/' . WP_GIT_PULLER_VERSION,
+					),
+				)
+			);
+
+			if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+				continue;
+			}
+
+			$data = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+			if ( is_array( $data ) ) {
+				return $data;
+			}
+		}
+
+		return null;
 	}
 
 	private function get_self_repo_url() {
@@ -648,6 +676,13 @@ class WP_Git_Puller {
 		);
 	}
 
+	private function extract_stable_tag( $body ) {
+		if ( preg_match( '/^Stable tag:\s*([0-9]+\.[0-9]+\.[0-9]+)\s*$/mi', (string) $body, $matches ) ) {
+			return sanitize_text_field( $matches[1] );
+		}
+		return '';
+	}
+
 	private function get_remote_version( $force = false ) {
 		$cache_key = 'wp_git_puller_remote_version_' . md5( $this->get_self_channel() );
 
@@ -658,36 +693,112 @@ class WP_Git_Puller {
 			}
 		}
 
-		$urls = $this->get_self_readme_urls();
+		$api = $this->api_get_json( $this->get_self_api_base() . '/contents/readme.txt?ref=main' );
+		if ( is_array( $api ) && ! empty( $api['content'] ) ) {
+			$body = base64_decode( str_replace( array( "\r", "\n" ), '', (string) $api['content'] ), true );
+			$version = $this->extract_stable_tag( $body );
+			if ( '' !== $version ) {
+				set_transient( $cache_key, $version, 6 * HOUR_IN_SECONDS );
+				return $version;
+			}
+		}
 
-		foreach ( $urls as $url ) {
-			foreach ( array( true, false ) as $sslverify ) {
-				$response = wp_remote_get(
-					$url,
-					array(
-						'timeout'     => 12,
-						'redirection' => 5,
-						'sslverify'   => $sslverify,
-						'headers'     => array( 'Accept' => 'text/plain' ),
-					)
-				);
+		foreach ( $this->get_self_readme_urls() as $url ) {
+			$response = wp_remote_get(
+				$url,
+				array(
+					'timeout'     => 12,
+					'redirection' => 5,
+					'headers'     => array( 'Accept' => 'text/plain' ),
+				)
+			);
 
-				if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
-					continue;
-				}
+			if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+				continue;
+			}
 
-				$body = (string) wp_remote_retrieve_body( $response );
-				if ( ! preg_match( '/^Stable tag:\s*([0-9]+\.[0-9]+\.[0-9]+)\s*$/mi', $body, $matches ) ) {
-					continue;
-				}
-
-				$version = sanitize_text_field( $matches[1] );
+			$version = $this->extract_stable_tag( wp_remote_retrieve_body( $response ) );
+			if ( '' !== $version ) {
 				set_transient( $cache_key, $version, 6 * HOUR_IN_SECONDS );
 				return $version;
 			}
 		}
 
 		return '';
+	}
+
+	private function get_remote_files() {
+		$data = $this->api_get_json( $this->get_self_api_base() . '/git/trees/main?recursive=1' );
+		if ( ! is_array( $data ) || empty( $data['tree'] ) || ! is_array( $data['tree'] ) ) {
+			return array();
+		}
+
+		$files = array();
+		foreach ( $data['tree'] as $item ) {
+			if ( ! isset( $item['type'], $item['path'] ) || 'blob' !== $item['type'] ) {
+				continue;
+			}
+			$path = ltrim( (string) $item['path'], '/' );
+			if ( '' === $path || 0 === strpos( $path, '.' ) || false !== strpos( $path, '..' ) ) {
+				continue;
+			}
+			$files[] = $path;
+		}
+
+		return $files;
+	}
+
+	private function get_remote_file_content( $path ) {
+		$parts = explode( '/', $path );
+		$parts = array_map( 'rawurlencode', $parts );
+		$url   = $this->get_self_api_base() . '/contents/' . implode( '/', $parts ) . '?ref=main';
+		$data  = $this->api_get_json( $url );
+
+		if ( ! is_array( $data ) || ! isset( $data['content'] ) ) {
+			return null;
+		}
+
+		$content = base64_decode( str_replace( array( "\r", "\n" ), '', (string) $data['content'] ), true );
+		return false === $content ? null : $content;
+	}
+
+	private function install_from_api() {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		WP_Filesystem();
+
+		global $wp_filesystem;
+		if ( ! $wp_filesystem ) {
+			return false;
+		}
+
+		$files = $this->get_remote_files();
+		if ( empty( $files ) || ! in_array( 'wp-git-puller.php', $files, true ) ) {
+			return false;
+		}
+
+		$tmp = trailingslashit( WP_CONTENT_DIR ) . 'upgrade/wp-git-puller-api-' . wp_generate_password( 8, false );
+		$wp_filesystem->mkdir( $tmp, FS_CHMOD_DIR );
+
+		foreach ( $files as $path ) {
+			$content = $this->get_remote_file_content( $path );
+			if ( null === $content ) {
+				$wp_filesystem->delete( $tmp, true );
+				return false;
+			}
+			$target = $tmp . '/' . $path;
+			wp_mkdir_p( dirname( $target ) );
+			$wp_filesystem->put_contents( $target, $content, FS_CHMOD_FILE );
+		}
+
+		foreach ( $files as $path ) {
+			$source = $tmp . '/' . $path;
+			$target = WP_GIT_PULLER_PLUGIN_DIR . $path;
+			wp_mkdir_p( dirname( $target ) );
+			$wp_filesystem->copy( $source, $target, true, FS_CHMOD_FILE );
+		}
+
+		$wp_filesystem->delete( $tmp, true );
+		return true;
 	}
 
 	private function handle_self_channel_save() {
@@ -758,31 +869,11 @@ class WP_Git_Puller {
 			$this->redirect_to( self::SETTINGS_SLUG );
 		}
 
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader-skins.php';
-
-		WP_Filesystem();
-
-		$package = download_url( $this->get_self_zip_url(), 300 );
-		if ( is_wp_error( $package ) ) {
-			$this->release_lock();
-			$this->set_notice( 'error', sprintf( __( '插件安装包下载失败：%s', 'wp-git-puller' ), $package->get_error_message() ) );
-			$this->redirect_to( self::SETTINGS_SLUG );
-		}
-
-		$upgrader = new Plugin_Upgrader( new WP_Upgrader_Skin() );
-		$result   = $upgrader->upgrade(
-			plugin_basename( WP_GIT_PULLER_PLUGIN_FILE ),
-			array( 'package' => $package )
-		);
-
-		@unlink( $package );
+		$result = $this->install_from_api();
 		$this->release_lock();
 
-		if ( is_wp_error( $result ) || false === $result ) {
-			$this->set_notice( 'error', __( '插件更新失败，请使用 WordPress 后台上传 ZIP 方式安装。', 'wp-git-puller' ) );
+		if ( ! $result ) {
+			$this->set_notice( 'error', __( '插件更新失败，公开 API 无法读取完整文件。请使用 WordPress 后台上传 ZIP 方式安装。', 'wp-git-puller' ) );
 			$this->redirect_to( self::SETTINGS_SLUG );
 		}
 

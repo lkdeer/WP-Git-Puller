@@ -186,7 +186,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php endif; ?>
 			</p>
 			<p class="description">
-				<?php esc_html_e( '更新包从公开 HTTPS 地址下载，不读取或生成任何 SSH 密钥。', 'wp-git-puller' ); ?>
+				<?php esc_html_e( '更新文件从公开 HTTPS API 获取并逐文件安装，不依赖 ZIP 下载，不读取或生成任何 SSH 密钥。', 'wp-git-puller' ); ?>
 			</p>
 			<form method="post" class="wp-git-puller-card-action">
 				<?php wp_nonce_field( 'wp_git_puller_self_action' ); ?>
