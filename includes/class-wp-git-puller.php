@@ -369,8 +369,26 @@ class WP_Git_Puller {
 			$this->redirect_back();
 		}
 
-		$env       = array( 'HOME' => $path, 'USERPROFILE' => $path );
-		$test      = $this->run_process( array( 'ssh', '-T', 'git@' . $this->get_repo_host() ), $path, $env );
+		$env    = array( 'HOME' => $path, 'USERPROFILE' => $path );
+		$known  = dirname( $key ) . DIRECTORY_SEPARATOR . 'known_hosts';
+		$ssh    = array(
+			'ssh',
+			'-T',
+			'-i',
+			$key,
+			'-o',
+			'IdentitiesOnly=yes',
+			'-o',
+			'StrictHostKeyChecking=accept-new',
+			'-o',
+			'UserKnownHostsFile=' . $known,
+			'-o',
+			'BatchMode=yes',
+			'-o',
+			'ConnectTimeout=20',
+			'git@' . $this->get_repo_host(),
+		);
+		$test   = $this->run_process( $ssh, $path, $env );
 		$entries[] = $this->format_log_entry( __( '测试 SSH 连通性', 'wp-git-puller' ), $test );
 
 		$text = strtolower( $test['stdout'] . ' ' . $test['stderr'] );
