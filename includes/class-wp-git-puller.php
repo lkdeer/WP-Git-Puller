@@ -632,9 +632,24 @@ class WP_Git_Puller {
 		return 'github' === $this->get_self_channel() ? self::SELF_REPO_GITHUB_HTTPS : self::SELF_REPO_GITEE_HTTPS;
 	}
 
+	private function get_self_readme_urls() {
+		if ( 'github' === $this->get_self_channel() ) {
+			return array(
+				self::SELF_README_GITHUB,
+				'https://github.com/lkdeer/WP-Git-Puller/raw/refs/heads/main/readme.txt',
+				'https://raw.githubusercontent.com/lkdeer/WP-Git-Puller/master/readme.txt',
+			);
+		}
+
+		return array(
+			self::SELF_README_GITEE,
+			'https://gitee.com/lkdeer/WP-Git-Puller/raw/master/readme.txt',
+			'https://gitee.com/lkdeer/WP-Git-Puller/raw/main/README.txt',
+		);
+	}
+
 	private function get_remote_version( $force = false ) {
-		$url      = $this->get_self_readme_url();
-		$cache_key = 'wp_git_puller_remote_version_' . md5( $url );
+		$cache_key = 'wp_git_puller_remote_version_' . md5( $this->get_self_channel() );
 
 		if ( ! $force ) {
 			$cached = get_transient( $cache_key );
@@ -643,27 +658,36 @@ class WP_Git_Puller {
 			}
 		}
 
-		$response = wp_remote_get(
-			$url,
-			array(
-				'timeout'     => 10,
-				'redirection' => 3,
-				'headers'     => array( 'Accept' => 'text/plain' ),
-			)
-		);
+		$urls = $this->get_self_readme_urls();
 
-		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
-			return '';
+		foreach ( $urls as $url ) {
+			foreach ( array( true, false ) as $sslverify ) {
+				$response = wp_remote_get(
+					$url,
+					array(
+						'timeout'     => 12,
+						'redirection' => 5,
+						'sslverify'   => $sslverify,
+						'headers'     => array( 'Accept' => 'text/plain' ),
+					)
+				);
+
+				if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+					continue;
+				}
+
+				$body = (string) wp_remote_retrieve_body( $response );
+				if ( ! preg_match( '/^Stable tag:\s*([0-9]+\.[0-9]+\.[0-9]+)\s*$/mi', $body, $matches ) ) {
+					continue;
+				}
+
+				$version = sanitize_text_field( $matches[1] );
+				set_transient( $cache_key, $version, 6 * HOUR_IN_SECONDS );
+				return $version;
+			}
 		}
 
-		$body = (string) wp_remote_retrieve_body( $response );
-		if ( ! preg_match( '/^Stable tag:\s*([0-9]+\.[0-9]+\.[0-9]+)\s*$/mi', $body, $matches ) ) {
-			return '';
-		}
-
-		$version = sanitize_text_field( $matches[1] );
-		set_transient( $cache_key, $version, 6 * HOUR_IN_SECONDS );
-		return $version;
+		return '';
 	}
 
 	private function handle_self_channel_save() {
@@ -698,15 +722,29 @@ class WP_Git_Puller {
 		}
 
 		$remote = $this->get_remote_version( true );
-		if ( '' === $remote ) {
+		$local  = WP_GIT_PULLER_VERSION;
+
+		if ( '' === $remote && 'self_check' === $action ) {
 			$this->release_lock();
-			$this->set_notice( 'error', __( '无法读取远程版本号，请检查网络或更换更新环境。', 'wp-git-puller' ) );
+			$this->set_notice( 'error', __( '无法读取远程版本号，请检查网络、SSL 证书或更换更新环境；也可直接点击“更新插件到最新版本”。', 'wp-git-puller' ) );
 			$this->redirect_to( self::SETTINGS_SLUG );
 		}
 
-		$local = WP_GIT_PULLER_VERSION;
+		if ( 'self_check' === $action ) {
+			$this->release_lock();
+			$this->set_notice(
+				'success',
+				sprintf(
+					/* translators: 1: local version, 2: remote version */
+					__( '当前版本 %1$s，远程版本 %2$s。', 'wp-git-puller' ),
+					$local,
+					$remote
+				)
+			);
+			$this->redirect_to( self::SETTINGS_SLUG );
+		}
 
-		if ( 'self_check' === $action || ! version_compare( $remote, $local, '>' ) ) {
+		if ( '' !== $remote && ! version_compare( $remote, $local, '>' ) ) {
 			$this->release_lock();
 			$this->set_notice(
 				'success',
@@ -748,14 +786,16 @@ class WP_Git_Puller {
 			$this->redirect_to( self::SETTINGS_SLUG );
 		}
 
-		delete_transient( 'wp_git_puller_remote_version_' . md5( $this->get_self_readme_url() ) );
+		delete_transient( 'wp_git_puller_remote_version_' . md5( $this->get_self_channel() ) );
 		$this->set_notice(
 			'success',
-			sprintf(
-				/* translators: %s: remote version */
-				__( '插件已更新到版本 %s。', 'wp-git-puller' ),
-				$remote
-			)
+			'' === $remote
+				? __( '插件更新包安装完成。', 'wp-git-puller' )
+				: sprintf(
+					/* translators: %s: remote version */
+					__( '插件已更新到版本 %s。', 'wp-git-puller' ),
+					$remote
+				)
 		);
 		$this->redirect_to( self::SETTINGS_SLUG );
 	}
