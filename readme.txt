@@ -4,7 +4,7 @@ Tags: git, gitee, github, deploy, sync, rollback
 Requires at least: 5.8
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -69,6 +69,14 @@ WP-Git-Puller 保留原有站点代码同步功能：只在 WordPress 仪表盘�
 * 插件仅允许管理员操作。
 
 == Changelog ==
+
+= 1.0.1 =
+* 修复站点同步仓库地址仅允许 GitHub 的问题，支持 Gitee / GitHub 等 SSH 地址。
+* 修复 Gitee SSH 主机指纹校验失败问题。
+* 修复 Gitee SSH 认证输出带 ANSI 颜色码导致初始化失败的问题。
+* 修复 PHP proc_open() 被禁用时页面致命报错的问题。
+* 插件自身更新改用 Gitee / GitHub 公开 API，不再依赖 ZIP 下载与 SSH 密钥。
+* 远程版本检查增加 API 与多处备用地址回退。
 
 = 1.0.0 =
 * 初始版本：保留站点 Git 同步与回滚功能，新增国内 Gitee / 海外 GitHub 双渠道插件自身 HTTPS 更新。

@@ -3,7 +3,7 @@
  * Plugin Name:       WP-Git-Puller
  * Plugin URI:        https://gitee.com/lkdeer/WP-Git-Puller
  * Description:       站点 Git 同步与插件自身更新面板，仅管理员可用。
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            WP Git Puller
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WP_GIT_PULLER_VERSION', '1.0.0' );
+define( 'WP_GIT_PULLER_VERSION', '1.0.1' );
 define( 'WP_GIT_PULLER_PLUGIN_FILE', __FILE__ );
 define( 'WP_GIT_PULLER_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WP_GIT_PULLER_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
