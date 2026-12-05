@@ -126,8 +126,9 @@ class WP_Git_Puller {
 			wp_die( esc_html__( '权限不足。', 'wp-git-puller' ), '', array( 'response' => 403 ) );
 		}
 
-		$notice         = $this->get_notice();
-		$repo_url       = $this->get_repo_url();
+		$notice            = $this->get_notice();
+		$process_available = $this->is_process_available();
+		$repo_url          = $this->get_repo_url();
 		$path           = (string) get_option( self::OPTION_PATH, '' );
 		$show_dashboard = $this->is_widget_enabled();
 		$key_path       = $this->get_key_path();
@@ -811,7 +812,25 @@ class WP_Git_Puller {
 		return $this->run_process( array_merge( array( 'git' ), $args ), $cwd, $extra );
 	}
 
+	private function is_process_available() {
+		if ( ! function_exists( 'proc_open' ) ) {
+			return false;
+		}
+
+		$disabled = strtolower( (string) ini_get( 'disable_functions' ) );
+		return ! preg_match( '/(^|,)\s*proc_open\s*(,|$)/i', $disabled );
+	}
+
 	private function run_process( $command, $cwd, $extra_env = array() ) {
+		if ( ! $this->is_process_available() ) {
+			return array(
+				'code'    => -1,
+				'stdout'  => '',
+				'stderr'  => __( 'PHP proc_open() 已被主机禁用，无法执行 Git/SSH 命令。', 'wp-git-puller' ),
+				'command' => implode( ' ', $command ),
+			);
+		}
+
 		$descriptor = array(
 			0 => array( 'pipe', 'r' ),
 			1 => array( 'pipe', 'w' ),
@@ -966,6 +985,7 @@ class WP_Git_Puller {
 
 	private function get_dashboard_data() {
 		$data = array(
+			'process_available' => $this->is_process_available(),
 			'repo_url'   => $this->get_repo_url(),
 			'path'       => $this->get_local_path(),
 			'config_ok'  => false,

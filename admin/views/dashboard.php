@@ -73,25 +73,31 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</div>
 	</div>
 
+	<?php if ( ! $data['process_available'] ) : ?>
+		<div class="notice notice-error">
+			<p><?php esc_html_e( '当前主机禁用了 PHP proc_open()，站点代码同步的 Git/SSH 操作不可用；插件自身 HTTPS 更新不受影响。', 'wp-git-puller' ); ?></p>
+		</div>
+	<?php endif; ?>
+
 	<form method="post" class="wp-git-puller-form">
 		<?php wp_nonce_field( 'wp_git_puller_action' ); ?>
 
 		<div class="wp-git-puller-row">
 			<span class="wp-git-puller-row-label"><?php esc_html_e( '操作', 'wp-git-puller' ); ?></span>
 			<span class="wp-git-puller-row-value wp-git-puller-buttons">
-				<button type="submit" name="wp_git_puller_action" value="test_remote" class="button" <?php disabled( ! $data['connected'], true, true ); ?>>
+				<button type="submit" name="wp_git_puller_action" value="test_remote" class="button" <?php disabled( ! $data['process_available'] || ! $data['connected'], true, true ); ?>>
 					<?php esc_html_e( '测试远程连接', 'wp-git-puller' ); ?>
 				</button>
-				<button type="submit" name="wp_git_puller_action" value="fetch" class="button" <?php disabled( ! $data['connected'] || ! $data['git_ready'], true, true ); ?>>
+				<button type="submit" name="wp_git_puller_action" value="fetch" class="button" <?php disabled( ! $data['process_available'] || ! $data['connected'] || ! $data['git_ready'], true, true ); ?>>
 					<?php esc_html_e( '刷新版本号', 'wp-git-puller' ); ?>
 				</button>
-				<button type="submit" name="wp_git_puller_action" value="confirm" class="button button-danger" data-confirm="<?php echo esc_attr__( '确定当前服务器版本运行正常吗？确认后该版本将加入可回滚列表。', 'wp-git-puller' ); ?>" <?php disabled( ! $data['connected'] || ! $data['git_ready'] || empty( $data['local'] ), true, true ); ?>>
+				<button type="submit" name="wp_git_puller_action" value="confirm" class="button button-danger" data-confirm="<?php echo esc_attr__( '确定当前服务器版本运行正常吗？确认后该版本将加入可回滚列表。', 'wp-git-puller' ); ?>" <?php disabled( ! $data['process_available'] || ! $data['connected'] || ! $data['git_ready'] || empty( $data['local'] ), true, true ); ?>>
 					<?php esc_html_e( '确认版本运行正常', 'wp-git-puller' ); ?>
 				</button>
-				<button type="submit" name="wp_git_puller_action" value="pull" class="button button-primary" <?php disabled( ! $data['connected'] || ! $data['git_ready'], true, true ); ?>>
+				<button type="submit" name="wp_git_puller_action" value="pull" class="button button-primary" <?php disabled( ! $data['process_available'] || ! $data['connected'] || ! $data['git_ready'], true, true ); ?>>
 					<?php esc_html_e( '拉取远程更新', 'wp-git-puller' ); ?>
 				</button>
-				<button type="submit" name="wp_git_puller_action" value="force_pull" class="button" data-confirm="<?php echo esc_attr__( '警告：该操作会先执行 git reset --hard HEAD，丢弃所有 Git 跟踪文件的本地未提交改动，再执行 git pull --ff-only。确定继续吗？', 'wp-git-puller' ); ?>" <?php disabled( ! $data['connected'] || ! $data['git_ready'], true, true ); ?>>
+				<button type="submit" name="wp_git_puller_action" value="force_pull" class="button" data-confirm="<?php echo esc_attr__( '警告：该操作会先执行 git reset --hard HEAD，丢弃所有 Git 跟踪文件的本地未提交改动，再执行 git pull --ff-only。确定继续吗？', 'wp-git-puller' ); ?>" <?php disabled( ! $data['process_available'] || ! $data['connected'] || ! $data['git_ready'], true, true ); ?>>
 					<?php esc_html_e( '丢弃本地改动后重新拉取', 'wp-git-puller' ); ?>
 				</button>
 			</span>
@@ -100,7 +106,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<div class="wp-git-puller-row wp-git-puller-row-rollback">
 			<span class="wp-git-puller-row-label"><?php esc_html_e( '可回滚版本（已确认）', 'wp-git-puller' ); ?></span>
 			<span class="wp-git-puller-row-value">
-				<select name="commit" id="wp_git_puller_commit" <?php disabled( ! $data['connected'] || ! $data['git_ready'] || empty( $data['confirmed'] ), true, true ); ?>>
+				<select name="commit" id="wp_git_puller_commit" <?php disabled( ! $data['process_available'] || ! $data['connected'] || ! $data['git_ready'] || empty( $data['confirmed'] ), true, true ); ?>>
 					<?php if ( empty( $data['confirmed'] ) ) : ?>
 						<option value=""><?php esc_html_e( '暂无已确认版本', 'wp-git-puller' ); ?></option>
 					<?php else : ?>
@@ -113,7 +119,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<?php endforeach; ?>
 					<?php endif; ?>
 				</select>
-				<button type="submit" name="wp_git_puller_action" value="rollback" class="button" data-confirm="<?php echo esc_attr__( '警告：git reset --hard 会丢弃本地未提交改动，且无法撤销。确定继续吗？', 'wp-git-puller' ); ?>" <?php disabled( ! $data['connected'] || ! $data['git_ready'] || empty( $data['confirmed'] ), true, true ); ?>>
+				<button type="submit" name="wp_git_puller_action" value="rollback" class="button" data-confirm="<?php echo esc_attr__( '警告：git reset --hard 会丢弃本地未提交改动，且无法撤销。确定继续吗？', 'wp-git-puller' ); ?>" <?php disabled( ! $data['process_available'] || ! $data['connected'] || ! $data['git_ready'] || empty( $data['confirmed'] ), true, true ); ?>>
 					<?php esc_html_e( '回滚到所选版本', 'wp-git-puller' ); ?>
 				</button>
 			</span>

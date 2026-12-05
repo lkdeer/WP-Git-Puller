@@ -16,6 +16,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</div>
 	<?php endif; ?>
 
+	<?php if ( ! $process_available ) : ?>
+		<div class="notice notice-error">
+			<p>
+				<?php esc_html_e( '当前主机禁用了 PHP proc_open()，站点代码同步无法生成密钥或执行 Git 命令。请联系主机商开启 proc_open()；插件自身 HTTPS 更新不受影响。', 'wp-git-puller' ); ?>
+			</p>
+		</div>
+	<?php endif; ?>
+
 	<p class="wp-git-puller-init-intro">
 		<?php esc_html_e( '按顺序完成三步初始化：配置项目信息 → 生成专用密钥 → 添加 Deploy key 并测试连通性。完成后，版本对比、拉取与回滚功能才会解锁。', 'wp-git-puller' ); ?>
 	</p>
@@ -101,7 +109,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php wp_nonce_field( 'wp_git_puller_key' ); ?>
 				<input type="hidden" name="wp_git_puller_key" value="1">
 				<button type="submit" class="button button-primary"
-					<?php disabled( empty( $repo_url ) || empty( $path ), true, true ); ?>>
+					<?php disabled( ! $process_available || empty( $repo_url ) || empty( $path ), true, true ); ?>>
 					<?php if ( $key_exists ) { esc_html_e( '重新生成专用 SSH 密钥', 'wp-git-puller' ); } else { esc_html_e( '生成专用 SSH 密钥', 'wp-git-puller' ); } ?>
 				</button>
 			</form>
@@ -130,7 +138,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<form method="post" class="wp-git-puller-card-action">
 				<?php wp_nonce_field( 'wp_git_puller_test' ); ?>
 				<input type="hidden" name="wp_git_puller_test" value="1">
-				<button type="submit" class="button button-primary" <?php disabled( ! $key_exists || empty( $repo_url ), true, true ); ?>>
+				<button type="submit" class="button button-primary" <?php disabled( ! $process_available || ! $key_exists || empty( $repo_url ), true, true ); ?>>
 					<?php esc_html_e( '连通性测试 / 初始化校验', 'wp-git-puller' ); ?>
 				</button>
 			</form>

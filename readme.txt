@@ -65,6 +65,7 @@ WP-Git-Puller 保留原有站点代码同步功能：只在 WordPress 仪表盘�
 * 原有站点同步仓库的 Deploy key 必须勾选 Read only。
 * 插件自身更新使用公开 HTTPS 地址，不依赖任何密钥。
 * 插件自身更新会覆盖插件目录内文件，更新前请确认无需保留插件本地改动。
+* 站点代码同步需要 PHP `proc_open()` 未被主机禁用；插件自身 HTTPS 更新不依赖 `proc_open()`。
 * 插件仅允许管理员操作。
 
 == Changelog ==
