@@ -1,0 +1,326 @@
+.wp-git-puller .wpgp-muted {
+	color: #8c8f94;
+}
+
+.wp-git-puller .wpgp-widget-intro {
+	margin: 0 0 12px;
+	color: #50575e;
+	line-height: 1.7;
+}
+
+.wp-git-puller .wpgp-widget-settings {
+	float: right;
+	margin-left: 10px;
+	white-space: nowrap;
+	line-height: 2.2;
+	min-height: 28px;
+	padding: 3px 10px;
+}
+
+.wp-git-puller .wpgp-row {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+	padding: 9px 0;
+	border-bottom: 1px solid #dcdcde;
+}
+
+.wp-git-puller .wpgp-row-label {
+	flex: 0 0 130px;
+	font-weight: 600;
+	color: #3c434a;
+	line-height: 28px;
+}
+
+.wp-git-puller .wpgp-row-value {
+	flex: 1;
+	min-width: 0;
+	line-height: 28px;
+}
+
+.wp-git-puller .wpgp-hash {
+	display: inline-block;
+	padding: 1px 6px;
+	background: #f0f0f1;
+	font-family: Consolas, Monaco, monospace;
+}
+
+.wp-git-puller .wpgp-sep {
+	margin: 0 5px;
+	color: #8c8f94;
+}
+
+.wp-git-puller .wpgp-status-cell .notice {
+	margin: 0;
+	padding: 5px 10px;
+	line-height: 1.6;
+}
+
+.wp-git-puller .wpgp-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.wp-git-puller .button-danger {
+	background: #b32d2e;
+	border-color: #b32d2e;
+	color: #fff;
+	text-shadow: none;
+	box-shadow: none;
+}
+
+.wp-git-puller .button-danger:hover,
+.wp-git-puller .button-danger:focus {
+	background: #a02021;
+	border-color: #a02021;
+	color: #fff;
+}
+
+.wp-git-puller .wpgp-row-rollback select {
+	max-width: calc(100% - 130px);
+	margin-right: 8px;
+	vertical-align: middle;
+}
+
+.wp-git-puller .wpgp-log-box {
+	margin-top: 14px;
+}
+
+.wp-git-puller .wpgp-log-title {
+	font-weight: 600;
+	margin-bottom: 6px;
+}
+
+.wp-git-puller .wp-git-puller-log {
+	width: 100%;
+	box-sizing: border-box;
+	background: #f6f7f7;
+	color: #3c434a;
+	border: 1px solid #dcdcde;
+	font-family: Consolas, Monaco, monospace;
+	font-size: 12px;
+	line-height: 1.6;
+	padding: 10px;
+	resize: vertical;
+}
+
+/* ---------- 初始化三步横向布局 ---------- */
+.wp-git-puller .wpgp-init-grid {
+	display: grid;
+	grid-template-columns: repeat( 3, minmax( 0, 1fr ) );
+	gap: 14px;
+	align-items: stretch;
+	margin: 16px 0 0;
+}
+
+.wp-git-puller .wpgp-card {
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	padding: 14px 16px;
+	margin: 0;
+}
+
+.wp-git-puller .wpgp-init-grid .wpgp-step {
+	display: flex;
+	flex-direction: column;
+}
+
+.wp-git-puller .wpgp-card-action {
+	margin-top: auto;
+	padding-top: 10px;
+}
+
+.wp-git-puller .wpgp-card h2 {
+	font-size: 14px;
+	line-height: 1.4;
+	margin: 0 0 10px;
+	padding-bottom: 8px;
+	border-bottom: 1px solid #dcdcde;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.wp-git-puller .wpgp-init-intro {
+	color: #50575e;
+}
+
+.wp-git-puller .wpgp-step-no {
+	display: inline-block;
+	flex: 0 0 22px;
+	width: 22px;
+	height: 22px;
+	line-height: 22px;
+	text-align: center;
+	background: #2271b1;
+	color: #fff;
+	border-radius: 50%;
+	font-size: 12px;
+}
+
+.wp-git-puller .wpgp-card-badge {
+	margin-left: auto;
+	font-size: 11px;
+	line-height: 1.6;
+	padding: 2px 7px;
+}
+
+.wp-git-puller .wpgp-card-desc {
+	margin: 0 0 10px;
+	font-size: 12px;
+	line-height: 1.6;
+}
+
+.wp-git-puller .wpgp-field {
+	margin-bottom: 12px;
+}
+
+.wp-git-puller .wpgp-field label {
+	display: block;
+	font-weight: 600;
+	color: #3c434a;
+	margin-bottom: 4px;
+}
+
+.wp-git-puller .wpgp-field .description {
+	margin: 4px 0 0;
+	font-size: 11px;
+	line-height: 1.5;
+}
+
+.wp-git-puller .wpgp-input {
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+.wp-git-puller .wpgp-field-checkbox label {
+	font-weight: 400;
+}
+
+.wp-git-puller .wpgp-copy-row {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+}
+
+.wp-git-puller .wpgp-copy-row .button {
+	white-space: nowrap;
+	flex: 0 0 auto;
+	font-size: 12px;
+	padding: 3px 8px;
+	line-height: 2.2;
+	min-height: 28px;
+}
+
+.wp-git-puller .wpgp-key-box {
+	flex: 1;
+	min-width: 0;
+	width: 100%;
+	box-sizing: border-box;
+	font-family: Consolas, Monaco, monospace;
+	font-size: 11px;
+	line-height: 2.1;
+	height: 28px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	padding: 2px 8px;
+}
+
+.wp-git-puller .wpgp-key-path {
+	margin: 5px 0 0;
+	color: #8c8f94;
+	font-size: 11px;
+	word-break: break-all;
+}
+
+.wp-git-puller .wpgp-inline-notice {
+	margin: 10px 0 0;
+	padding: 6px 10px;
+	font-size: 12px;
+}
+
+.wp-git-puller .wpgp-inline-notice p {
+	margin: 0;
+	line-height: 1.6;
+}
+
+.wp-git-puller .wpgp-status-badge {
+	display: inline-block;
+	padding: 3px 10px;
+	border-radius: 3px;
+	font-weight: 600;
+}
+
+.wp-git-puller .wpgp-status-ok {
+	background: #edfaef;
+	color: #006b1b;
+}
+
+.wp-git-puller .wpgp-status-off {
+	background: #fcf0f1;
+	color: #b32d2e;
+}
+
+.wp-git-puller .wpgp-log-card {
+	margin-top: 14px;
+}
+
+.wp-git-puller .wpgp-log-card .wp-git-puller-log {
+	min-height: 110px;
+	max-height: 220px;
+}
+
+.wp-git-puller .wpgp-channel-options {
+	display: flex;
+	gap: 16px;
+	flex-wrap: wrap;
+}
+
+.wp-git-puller .wpgp-channel-options label {
+	font-weight: 400;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.wp-git-puller .wpgp-channel-select {
+	max-width: 100%;
+	vertical-align: middle;
+}
+
+.wp-git-puller .wpgp-row-value .description {
+	display: block;
+	margin-top: 4px;
+}
+
+@media screen and (max-width: 1100px) {
+	.wp-git-puller .wpgp-init-grid {
+		grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
+	}
+}
+
+@media screen and (max-width: 782px) {
+	.wp-git-puller .wpgp-row {
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.wp-git-puller .wpgp-row-label {
+		flex: auto;
+		line-height: 1.5;
+	}
+
+	.wp-git-puller .wpgp-row-rollback select {
+		max-width: 100%;
+		margin-bottom: 8px;
+	}
+
+	.wp-git-puller .wpgp-init-grid {
+		grid-template-columns: 1fr;
+		gap: 12px;
+	}
+}
