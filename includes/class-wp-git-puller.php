@@ -104,7 +104,7 @@ class WP_Git_Puller {
 
 		wp_add_dashboard_widget(
 			self::WIDGET_ID,
-			__( 'GitHub 代码同步', 'wp-git-puller' ),
+			__( 'Git 代码同步', 'wp-git-puller' ),
 			array( $this, 'render_dashboard_widget' )
 		);
 	}
@@ -258,8 +258,8 @@ class WP_Git_Puller {
 		$path_raw  = isset( $_POST['local_path'] ) ? sanitize_text_field( wp_unslash( $_POST['local_path'] ) ) : '';
 		$show_raw  = isset( $_POST['show_dashboard'] ) ? '1' : '0';
 
-		if ( '' !== $repo_raw && ! preg_match( '#^git@github\.com:[^\s:/]+/[^\s]+\.git$#i', $repo_raw ) ) {
-			$this->set_notice( 'error', __( 'GitHub 仓库地址必须是 git@ 开头的 SSH 地址，例如 git@github.com:owner/repo.git。', 'wp-git-puller' ) );
+		if ( '' !== $repo_raw && ! preg_match( '#^git@([A-Za-z0-9.-]+):([^\s:/]+)/([^\s/]+\.git)$#i', $repo_raw ) ) {
+			$this->set_notice( 'error', __( '仓库地址必须是 git@ 开头的 SSH 地址，例如 git@gitee.com:owner/repo.git 或 git@github.com:owner/repo.git。', 'wp-git-puller' ) );
 			$this->redirect_back();
 		}
 
@@ -318,7 +318,7 @@ class WP_Git_Puller {
 		@chmod( $pub, 0644 );
 		$this->ensure_ssh_config( $path, $key );
 
-		$this->set_notice( 'success', __( '新专用 SSH 密钥已生成。请复制最新公钥并替换 GitHub 仓库 Deploy keys 中的旧密钥（只读权限），然后重新执行连通性测试。', 'wp-git-puller' ) );
+		$this->set_notice( 'success', __( '新专用 SSH 密钥已生成。请复制最新公钥并替换远程仓库部署密钥中的旧密钥（只读权限），然后重新执行连通性测试。', 'wp-git-puller' ) );
 		$this->redirect_to( self::SETTINGS_SLUG );
 	}
 
@@ -369,13 +369,13 @@ class WP_Git_Puller {
 		}
 
 		$env       = array( 'HOME' => $path, 'USERPROFILE' => $path );
-		$test      = $this->run_process( array( 'ssh', '-T', 'git@github.com' ), $path, $env );
+		$test      = $this->run_process( array( 'ssh', '-T', 'git@' . $this->get_repo_host() ), $path, $env );
 		$entries[] = $this->format_log_entry( __( '测试 SSH 连通性', 'wp-git-puller' ), $test );
 
 		$text = strtolower( $test['stdout'] . ' ' . $test['stderr'] );
 		if ( false === strpos( $text, 'successfully authenticated' ) ) {
 			$this->append_log( implode( "\n\n", $entries ) );
-			$message = __( 'SSH 连通性校验失败，请确认公钥已添加到 GitHub 仓库 Deploy keys 并勾选只读权限。', 'wp-git-puller' );
+			$message = __( 'SSH 连通性校验失败，请确认公钥已添加到远程仓库部署密钥并勾选只读权限。', 'wp-git-puller' );
 			$hint    = $this->git_error_hint( $test );
 			if ( '' !== $hint ) {
 				$message .= ' ' . $hint;
@@ -490,7 +490,7 @@ class WP_Git_Puller {
 	private function handle_pull() {
 		$this->execute_fixed(
 			array( 'pull', '--ff-only' ),
-			__( '拉取 GitHub 更新', 'wp-git-puller' ),
+			__( '拉取远程更新', 'wp-git-puller' ),
 			__( '代码已更新到最新版本。', 'wp-git-puller' )
 		);
 	}
@@ -517,7 +517,7 @@ class WP_Git_Puller {
 
 		$this->execute_fixed(
 			array( 'pull', '--ff-only' ),
-			__( '丢弃本地改动后拉取 GitHub 更新', 'wp-git-puller' ),
+			__( '丢弃本地改动后拉取远程更新', 'wp-git-puller' ),
 			__( '已丢弃本地未提交改动并拉取到最新版本。', 'wp-git-puller' )
 		);
 	}
@@ -788,19 +788,19 @@ class WP_Git_Puller {
 		}
 
 		if ( false !== strpos( $text, 'repository not found' ) ) {
-			return __( '提示：GitHub 返回“仓库不存在”。请确认 origin 地址正确，且 Deploy key 属于该仓库。', 'wp-git-puller' );
+			return __( '提示：远程仓库返回“仓库不存在”。请确认 origin 地址正确，且 Deploy key 属于该仓库。', 'wp-git-puller' );
 		}
 		if ( false !== strpos( $text, 'permission denied' ) || false !== strpos( $text, 'publickey' ) ) {
-			return __( '提示：SSH 密钥未配置或未授权。请确认公钥已添加到 GitHub 仓库 Deploy keys 且勾选只读权限。', 'wp-git-puller' );
+			return __( '提示：SSH 密钥未配置或未授权。请确认公钥已添加到远程仓库部署密钥且勾选只读权限。', 'wp-git-puller' );
 		}
 		if ( false !== strpos( $text, 'host key verification failed' ) ) {
-			return __( '提示：GitHub 主机指纹校验失败，请检查 known_hosts 文件或网络环境。', 'wp-git-puller' );
+			return __( '提示：远程主机指纹校验失败，请检查 known_hosts 文件或网络环境。', 'wp-git-puller' );
 		}
 		if ( false !== strpos( $text, 'could not resolve host' ) || false !== strpos( $text, 'name or service not known' ) ) {
-			return __( '提示：服务器无法解析 github.com，请检查 DNS 与网络。', 'wp-git-puller' );
+			return __( '提示：服务器无法解析远程仓库域名，请检查 DNS 与网络。', 'wp-git-puller' );
 		}
 		if ( false !== strpos( $text, 'timed out' ) || false !== strpos( $text, 'connection refused' ) ) {
-			return __( '提示：连接 GitHub 超时或被拒绝，请检查服务器网络、代理或防火墙。', 'wp-git-puller' );
+			return __( '提示：连接远程仓库超时或被拒绝，请检查服务器网络、代理或防火墙。', 'wp-git-puller' );
 		}
 
 		return '';
@@ -987,7 +987,7 @@ class WP_Git_Puller {
 		$data['config_ok'] = true;
 
 		if ( ! $data['connected'] ) {
-			$data['error'] = __( '尚未完成初始化：请先在“初始化配置”页生成密钥、添加到 GitHub Deploy keys 并通过 SSH 连通性测试。', 'wp-git-puller' );
+			$data['error'] = __( '尚未完成初始化：请先在“初始化配置”页生成密钥、添加到远程仓库部署密钥并通过 SSH 连通性测试。', 'wp-git-puller' );
 			return $data;
 		}
 
@@ -1029,6 +1029,14 @@ class WP_Git_Puller {
 
 	private function get_repo_url() {
 		return trim( (string) get_option( self::OPTION_REPO, '' ) );
+	}
+
+	private function get_repo_host() {
+		$repo = $this->get_repo_url();
+		if ( preg_match( '#^git@([A-Za-z0-9.-]+):#i', $repo, $matches ) ) {
+			return strtolower( $matches[1] );
+		}
+		return '';
 	}
 
 	private function get_local_path() {
@@ -1124,8 +1132,12 @@ class WP_Git_Puller {
 
 		$key_escaped   = str_replace( '"', '\\"', $key );
 		$known_escaped = str_replace( '"', '\\"', $known );
-		$content  = "Host github.com\n";
-		$content .= "    HostName github.com\n";
+		$host     = $this->get_repo_host();
+		if ( '' === $host ) {
+			$host = 'github.com';
+		}
+		$content  = 'Host ' . $host . "\n";
+		$content .= '    HostName ' . $host . "\n";
 		$content .= "    User git\n";
 		$content .= '    IdentityFile "' . $key_escaped . "\"\n";
 		$content .= "    IdentitiesOnly yes\n";

@@ -12,7 +12,7 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 == Description ==
 
-WP-Git-Puller 保留原有站点代码同步功能：只在 WordPress 仪表盘显示小工具，不添加侧边栏菜单，支持配置 GitHub SSH 仓库地址与站点本地 Git 目录，执行版本对比、拉取与回滚。
+WP-Git-Puller 保留原有站点代码同步功能：只在 WordPress 仪表盘显示小工具，不添加侧边栏菜单，支持配置 Gitee / GitHub 等 SSH 仓库地址与站点本地 Git 目录，执行版本对比、拉取与回滚。
 
 本版本新增独立的插件自身更新功能：
 
@@ -35,7 +35,7 @@ WP-Git-Puller 保留原有站点代码同步功能：只在 WordPress 仪表盘�
 
 = 站点同步（原有功能） =
 
-* GitHub 仓库地址：仅支持 `git@` 开头的 GitHub SSH 地址，例如 `git@github.com:owner/repo.git`。
+* Git 仓库地址：支持 Gitee / GitHub / GitLab 等 `git@` 开头的 SSH 地址，例如 `git@gitee.com:owner/repo.git` 或 `git@github.com:owner/repo.git`。
 * 项目本地 Git 仓库目录：填写站点项目根目录绝对路径，留空时使用 `ABSPATH`。
 * 仪表盘显示：勾选后在仪表盘注册同步小工具。
 
@@ -58,7 +58,7 @@ WP-Git-Puller 保留原有站点代码同步功能：只在 WordPress 仪表盘�
 
 = 日常使用 =
 
-站点同步功能保持不变：刷新版本号、拉取 GitHub 更新、确认版本、回滚与日志。
+站点同步功能保持不变：刷新版本号、拉取远程更新、确认版本、回滚与日志。
 
 == Risk / 风险提示 ==
 

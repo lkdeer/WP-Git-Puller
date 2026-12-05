@@ -36,9 +36,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php wp_nonce_field( 'wp_git_puller_settings' ); ?>
 				<input type="hidden" name="wp_git_puller_settings" value="1">
 				<div class="wp-git-puller-field">
-					<label for="wp_git_puller_repo_url"><?php esc_html_e( 'GitHub 仓库地址', 'wp-git-puller' ); ?></label>
-					<input type="text" id="wp_git_puller_repo_url" name="repo_url" value="<?php echo esc_attr( $repo_url ); ?>" class="regular-text code wp-git-puller-input" placeholder="git@github.com:owner/repo.git">
-					<p class="description"><?php esc_html_e( '仅支持 git@ 开头的 SSH 地址，不会拼入 shell 命令。', 'wp-git-puller' ); ?></p>
+					<label for="wp_git_puller_repo_url"><?php esc_html_e( 'Git 仓库地址（SSH）', 'wp-git-puller' ); ?></label>
+					<input type="text" id="wp_git_puller_repo_url" name="repo_url" value="<?php echo esc_attr( $repo_url ); ?>" class="regular-text code wp-git-puller-input" placeholder="git@gitee.com:owner/repo.git">
+					<p class="description"><?php esc_html_e( '支持 Gitee / GitHub / GitLab 等 git@ 开头的 SSH 地址，不会拼入 shell 命令。', 'wp-git-puller' ); ?></p>
 				</div>
 				<div class="wp-git-puller-field">
 					<label for="wp_git_puller_local_path"><?php esc_html_e( '项目本地 Git 仓库目录', 'wp-git-puller' ); ?></label>
@@ -71,7 +71,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			<?php if ( $key_exists ) : ?>
 				<div class="wp-git-puller-field">
-					<label><?php esc_html_e( '公钥（复制到 GitHub Deploy keys）', 'wp-git-puller' ); ?></label>
+					<label><?php esc_html_e( '公钥（复制到远程仓库部署密钥）', 'wp-git-puller' ); ?></label>
 					<div class="wp-git-puller-copy-row">
 						<input type="text" id="wp_git_puller_public_key" class="wp-git-puller-key-box code" value="<?php echo esc_attr( $pub_key ); ?>" readonly>
 						<button type="button" class="button" data-copy-target="wp_git_puller_public_key">
@@ -87,13 +87,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			<?php if ( $key_exists ) : ?>
 				<p class="description wp-git-puller-card-desc">
-					<?php esc_html_e( '每次点击都会生成全新密钥，公钥会变化。生成后请复制最新公钥替换 GitHub 上的旧 Deploy key。', 'wp-git-puller' ); ?>
+					<?php esc_html_e( '每次点击都会生成全新密钥，公钥会变化。生成后请复制最新公钥替换远程仓库上的旧部署密钥。', 'wp-git-puller' ); ?>
 				</p>
 			<?php endif; ?>
 
 			<div class="notice notice-info wp-git-puller-inline-notice">
 				<p>
-					<?php esc_html_e( '在 GitHub 仓库 → Settings → Deploy keys → Add deploy key 添加或替换该公钥，标题可填 wp-git-puller，并务必勾选 Read only（只读权限）。', 'wp-git-puller' ); ?>
+					<?php esc_html_e( '请把公钥添加到当前仓库的部署密钥（Gitee：仓库 → 管理 → 部署公钥；GitHub：Settings → Deploy keys），标题可填 wp-git-puller，并务必勾选 Read only（只读权限）。', 'wp-git-puller' ); ?>
 				</p>
 			</div>
 
@@ -125,7 +125,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php endif; ?>
 			</p>
 			<p class="description wp-git-puller-card-desc">
-				<?php esc_html_e( '通过专用密钥测试 GitHub 连通性，自动初始化本地仓库、配置 origin、拉取远程分支并设置上游跟踪。', 'wp-git-puller' ); ?>
+				<?php esc_html_e( '通过专用密钥测试当前仓库连通性，自动初始化本地仓库、配置 origin、拉取远程分支并设置上游跟踪。', 'wp-git-puller' ); ?>
 			</p>
 			<form method="post" class="wp-git-puller-card-action">
 				<?php wp_nonce_field( 'wp_git_puller_test' ); ?>
