@@ -141,7 +141,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<div class="wp-git-puller-card wp-git-puller-self-update-card" id="wp-git-puller-self-update">
 		<h2><?php esc_html_e( '插件自身更新', 'wp-git-puller' ); ?></h2>
 		<p class="description">
-			<?php esc_html_e( '该功能只更新插件自身目录，不改变站点代码同步的默认功能。请选择国内或海外环境，仓库地址会自动切换。', 'wp-git-puller' ); ?>
+			<?php esc_html_e( '该功能只更新插件自身目录，不改变站点代码同步的默认功能。无需 SSH 密钥，用户只需选择国内或海外环境。', 'wp-git-puller' ); ?>
 		</p>
 
 		<form method="post" class="wp-git-puller-card-action">
@@ -150,73 +150,44 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<div class="wp-git-puller-field">
 				<label><?php esc_html_e( '更新环境', 'wp-git-puller' ); ?></label>
 				<div class="wp-git-puller-channel-options">
-					<label><input type="radio" name="self_channel" value="gitee" data-repo="<?php echo esc_attr( WP_Git_Puller::SELF_REPO_GITEE ); ?>" <?php checked( $self_channel, 'gitee' ); ?>> <?php esc_html_e( '国内（Gitee）', 'wp-git-puller' ); ?></label>
-					<label><input type="radio" name="self_channel" value="github" data-repo="<?php echo esc_attr( WP_Git_Puller::SELF_REPO_GITHUB ); ?>" <?php checked( $self_channel, 'github' ); ?>> <?php esc_html_e( '海外（GitHub）', 'wp-git-puller' ); ?></label>
+					<label><input type="radio" name="self_channel" value="gitee" data-repo="<?php echo esc_url( WP_Git_Puller::SELF_REPO_GITEE_HTTPS ); ?>" <?php checked( $self_channel, 'gitee' ); ?>> <?php esc_html_e( '国内（Gitee）', 'wp-git-puller' ); ?></label>
+					<label><input type="radio" name="self_channel" value="github" data-repo="<?php echo esc_url( WP_Git_Puller::SELF_REPO_GITHUB_HTTPS ); ?>" <?php checked( $self_channel, 'github' ); ?>> <?php esc_html_e( '海外（GitHub）', 'wp-git-puller' ); ?></label>
 				</div>
 			</div>
 			<div class="wp-git-puller-field">
-				<label for="wp_git_puller_self_repo_url"><?php esc_html_e( '仓库地址（自动切换，只读）', 'wp-git-puller' ); ?></label>
+				<label for="wp_git_puller_self_repo_url"><?php esc_html_e( '更新仓库地址（自动切换，只读）', 'wp-git-puller' ); ?></label>
 				<input type="text" id="wp_git_puller_self_repo_url" value="<?php echo esc_attr( $self_repo_url ); ?>" class="regular-text code wp-git-puller-input" readonly>
 			</div>
 			<?php submit_button( __( '保存更新环境', 'wp-git-puller' ), 'primary', 'submit', false ); ?>
 		</form>
 
 		<div class="wp-git-puller-self-block">
-			<h3><?php esc_html_e( '插件更新专用密钥', 'wp-git-puller' ); ?></h3>
-			<?php if ( $self_key_exists ) : ?>
-				<div class="wp-git-puller-field">
-					<label><?php esc_html_e( '公钥（复制到所选渠道仓库的部署密钥）', 'wp-git-puller' ); ?></label>
-					<div class="wp-git-puller-copy-row">
-						<input type="text" id="wp_git_puller_self_public_key" class="wp-git-puller-key-box code" value="<?php echo esc_attr( $self_pub_key ); ?>" readonly>
-						<button type="button" class="button" data-copy-target="wp_git_puller_self_public_key">
-							<?php esc_html_e( '一键复制公钥', 'wp-git-puller' ); ?>
-						</button>
-					</div>
-					<p class="wp-git-puller-key-path">
-						<?php esc_html_e( '私钥路径：', 'wp-git-puller' ); ?>
-						<code><?php echo esc_html( $self_key_path ); ?></code>
-					</p>
-				</div>
-			<?php endif; ?>
+			<h3><?php esc_html_e( '版本检查与更新', 'wp-git-puller' ); ?></h3>
 			<p class="description">
-				<?php esc_html_e( '请把公钥添加到国内或海外仓库的部署密钥（只读权限）。切换环境后需要重新复制公钥并重新初始化。', 'wp-git-puller' ); ?>
-			</p>
-			<form method="post" class="wp-git-puller-card-action">
-				<?php wp_nonce_field( 'wp_git_puller_self_key' ); ?>
-				<input type="hidden" name="wp_git_puller_self_key" value="1">
-				<button type="submit" class="button">
-					<?php esc_html_e( '生成/重新生成插件更新密钥', 'wp-git-puller' ); ?>
-				</button>
-			</form>
-		</div>
-
-		<div class="wp-git-puller-self-block">
-			<h3><?php esc_html_e( '初始化与更新', 'wp-git-puller' ); ?></h3>
-			<p class="description">
-				<?php if ( $self_connected ) : ?>
-					<?php esc_html_e( '插件自身更新已解锁。', 'wp-git-puller' ); ?>
+				<?php esc_html_e( '当前版本：', 'wp-git-puller' ); ?>
+				<code><?php echo esc_html( WP_GIT_PULLER_VERSION ); ?></code>
+				<span class="wp-git-puller-sep">·</span>
+				<?php esc_html_e( '远程版本：', 'wp-git-puller' ); ?>
+				<?php if ( '' !== $self_remote_version ) : ?>
+					<code><?php echo esc_html( $self_remote_version ); ?></code>
+					<?php if ( version_compare( $self_remote_version, WP_GIT_PULLER_VERSION, '>' ) ) : ?>
+						<span class="wp-git-puller-status-ok"><?php esc_html_e( '有新版本', 'wp-git-puller' ); ?></span>
+					<?php endif; ?>
 				<?php else : ?>
-					<?php esc_html_e( '插件自身更新尚未初始化。', 'wp-git-puller' ); ?>
+					<span class="wp-git-puller-muted"><?php esc_html_e( '获取失败', 'wp-git-puller' ); ?></span>
 				<?php endif; ?>
 			</p>
-			<form method="post" class="wp-git-puller-card-action">
-				<?php wp_nonce_field( 'wp_git_puller_self_test' ); ?>
-				<input type="hidden" name="wp_git_puller_self_test" value="1">
-				<button type="submit" class="button button-primary" <?php disabled( ! $self_key_exists, true, true ); ?>>
-					<?php esc_html_e( '测试并初始化插件更新', 'wp-git-puller' ); ?>
-				</button>
-			</form>
+			<p class="description">
+				<?php esc_html_e( '更新包从公开 HTTPS 地址下载，不读取或生成任何 SSH 密钥。', 'wp-git-puller' ); ?>
+			</p>
 			<form method="post" class="wp-git-puller-card-action">
 				<?php wp_nonce_field( 'wp_git_puller_self_action' ); ?>
 				<div class="wp-git-puller-buttons">
-					<button type="submit" name="wp_git_puller_self_action" value="self_fetch" class="button" <?php disabled( ! $self_connected, true, true ); ?>>
-						<?php esc_html_e( '刷新插件更新版本', 'wp-git-puller' ); ?>
+					<button type="submit" name="wp_git_puller_self_action" value="self_check" class="button">
+						<?php esc_html_e( '检查插件更新', 'wp-git-puller' ); ?>
 					</button>
-					<button type="submit" name="wp_git_puller_self_action" value="self_pull" class="button button-primary" <?php disabled( ! $self_connected, true, true ); ?>>
-						<?php esc_html_e( '拉取插件自身更新', 'wp-git-puller' ); ?>
-					</button>
-					<button type="submit" name="wp_git_puller_self_action" value="self_force_pull" class="button wp-git-puller-button-danger" data-confirm="<?php echo esc_attr__( '警告：该操作会执行 git reset --hard @{u}，丢弃插件目录内 Git 跟踪文件的本地改动。确定继续吗？', 'wp-git-puller' ); ?>" <?php disabled( ! $self_connected, true, true ); ?>>
-						<?php esc_html_e( '强制同步插件', 'wp-git-puller' ); ?>
+					<button type="submit" name="wp_git_puller_self_action" value="self_update" class="button button-primary" data-confirm="<?php echo esc_attr__( '确定从所选渠道下载并更新插件吗？更新会覆盖插件目录内文件。', 'wp-git-puller' ); ?>">
+						<?php esc_html_e( '更新插件到最新版本', 'wp-git-puller' ); ?>
 					</button>
 				</div>
 			</form>
