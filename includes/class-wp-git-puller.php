@@ -13,11 +13,11 @@ class WP_Git_Puller {
 	const SETTINGS_SLUG  = 'wp-git-puller-settings';
 	const WIDGET_ID      = 'wp_git_puller_dashboard';
 
-	const OPTION_REPO        = 'wp_git_puller_repo_url';
-	const OPTION_GITEE_REPO  = 'wp_git_puller_gitee_repo';
-	const OPTION_GITHUB_REPO = 'wp_git_puller_github_repo';
-	const OPTION_CHANNEL     = 'wp_git_puller_channel';
-	const OPTION_PATH        = 'wp_git_puller_local_path';
+	const REPO_GITEE  = 'git@gitee.com:lkdeer/WP-Git-Puller.git';
+	const REPO_GITHUB = 'git@github.com:lkdeer/WP-Git-Puller.git';
+
+	const OPTION_CHANNEL = 'wp_git_puller_channel';
+	const OPTION_PATH    = 'wp_git_puller_local_path';
 	const OPTION_CONFIRMED = 'wp_git_puller_confirmed';
 	const OPTION_SHOW      = 'wp_git_puller_show_dashboard';
 	const OPTION_CONNECTION = 'wp_git_puller_connection';
@@ -38,10 +38,7 @@ class WP_Git_Puller {
 	}
 
 	public static function activate() {
-		add_option( self::OPTION_GITEE_REPO, '' );
-		add_option( self::OPTION_GITHUB_REPO, '' );
 		add_option( self::OPTION_CHANNEL, 'gitee' );
-		add_option( self::OPTION_REPO, '' );
 		add_option( self::OPTION_PATH, ABSPATH );
 		add_option( self::OPTION_CONFIRMED, array() );
 		add_option( self::OPTION_SHOW, '1' );
@@ -53,9 +50,6 @@ class WP_Git_Puller {
 	}
 
 	public static function uninstall() {
-		delete_option( self::OPTION_REPO );
-		delete_option( self::OPTION_GITEE_REPO );
-		delete_option( self::OPTION_GITHUB_REPO );
 		delete_option( self::OPTION_CHANNEL );
 		delete_option( self::OPTION_PATH );
 		delete_option( self::OPTION_CONFIRMED );
@@ -126,12 +120,14 @@ class WP_Git_Puller {
 			wp_die( esc_html__( '权限不足。', 'wp-git-puller' ), '', array( 'response' => 403 ) );
 		}
 
-		$notice          = $this->get_notice();
-		$channel         = $this->get_active_channel();
-		$gitee_repo_url  = $this->get_repo_url( 'gitee' );
-		$github_repo_url = $this->get_repo_url( 'github' );
-		$repo_url        = $this->get_repo_url( $channel );
-		$path            = (string) get_option( self::OPTION_PATH, '' );
+		$notice        = $this->get_notice();
+		$channel       = $this->get_active_channel();
+		$channel_repos = array(
+			'gitee'  => self::REPO_GITEE,
+			'github' => self::REPO_GITHUB,
+		);
+		$repo_url      = $this->get_repo_url( $channel );
+		$path          = (string) get_option( self::OPTION_PATH, '' );
 		$show_dashboard = $this->is_widget_enabled();
 		$key_path       = $this->get_key_path();
 		$key_exists     = ( '' !== $key_path && file_exists( $key_path ) );
@@ -257,23 +253,10 @@ class WP_Git_Puller {
 
 		check_admin_referer( 'wp_git_puller_settings' );
 
-		$channel_raw     = isset( $_POST['channel'] ) ? sanitize_key( wp_unslash( $_POST['channel'] ) ) : '';
-		$channel         = $this->normalize_channel( $channel_raw );
-		$gitee_repo_raw  = isset( $_POST['gitee_repo_url'] ) ? sanitize_text_field( wp_unslash( $_POST['gitee_repo_url'] ) ) : '';
-		$github_repo_raw = isset( $_POST['github_repo_url'] ) ? sanitize_text_field( wp_unslash( $_POST['github_repo_url'] ) ) : '';
-		$path_raw        = isset( $_POST['local_path'] ) ? sanitize_text_field( wp_unslash( $_POST['local_path'] ) ) : '';
-		$show_raw        = isset( $_POST['show_dashboard'] ) ? '1' : '0';
-		$active_repo_raw = 'github' === $channel ? $github_repo_raw : $gitee_repo_raw;
-
-		if ( ! $this->is_valid_repo_url( $gitee_repo_raw ) || ! $this->is_valid_repo_url( $github_repo_raw ) ) {
-			$this->set_notice( 'error', __( '仓库地址必须是 git@ 开头的 SSH 地址，例如 git@gitee.com:lkdeer/WP-Git-Puller.git。', 'wp-git-puller' ) );
-			$this->redirect_back();
-		}
-
-		if ( '' === $active_repo_raw ) {
-			$this->set_notice( 'error', __( '当前更新渠道的仓库地址不能为空。', 'wp-git-puller' ) );
-			$this->redirect_back();
-		}
+		$channel_raw = isset( $_POST['channel'] ) ? sanitize_key( wp_unslash( $_POST['channel'] ) ) : '';
+		$channel     = $this->normalize_channel( $channel_raw );
+		$path_raw    = isset( $_POST['local_path'] ) ? sanitize_text_field( wp_unslash( $_POST['local_path'] ) ) : '';
+		$show_raw    = isset( $_POST['show_dashboard'] ) ? '1' : '0';
 
 		$path = $this->validate_local_path( $path_raw );
 		if ( '' === $path ) {
@@ -281,8 +264,6 @@ class WP_Git_Puller {
 			$this->redirect_back();
 		}
 
-		update_option( self::OPTION_GITEE_REPO, $gitee_repo_raw, false );
-		update_option( self::OPTION_GITHUB_REPO, $github_repo_raw, false );
 		update_option( self::OPTION_CHANNEL, $channel, false );
 		update_option( self::OPTION_PATH, $path, false );
 		update_option( self::OPTION_SHOW, $show_raw, false );
@@ -863,8 +844,8 @@ class WP_Git_Puller {
 
 	private function get_channels() {
 		return array(
-			'gitee'  => __( 'Gitee 主仓', 'wp-git-puller' ),
-			'github' => __( 'GitHub 镜像', 'wp-git-puller' ),
+			'gitee'  => __( '国内（Gitee）', 'wp-git-puller' ),
+			'github' => __( '海外（GitHub）', 'wp-git-puller' ),
 		);
 	}
 
@@ -874,23 +855,9 @@ class WP_Git_Puller {
 		return isset( $channels[ $channel ] ) ? $channels[ $channel ] : $channels['gitee'];
 	}
 
-	private function is_valid_repo_url( $value ) {
-		$value = trim( (string) $value );
-		return '' === $value || (bool) preg_match( '#^git@([A-Za-z0-9.-]+):([^\s:/]+)/([^\s/]+\.git)$#i', $value );
-	}
-
 	private function get_repo_url( $channel = null ) {
 		$channel = $this->normalize_channel( null === $channel ? $this->get_active_channel() : $channel );
-
-		if ( 'github' === $channel ) {
-			return trim( (string) get_option( self::OPTION_GITHUB_REPO, '' ) );
-		}
-
-		$repo = trim( (string) get_option( self::OPTION_GITEE_REPO, '' ) );
-		if ( '' === $repo ) {
-			$repo = trim( (string) get_option( self::OPTION_REPO, '' ) );
-		}
-		return $repo;
+		return 'github' === $channel ? self::REPO_GITHUB : self::REPO_GITEE;
 	}
 
 	private function get_repo_host( $channel = null ) {

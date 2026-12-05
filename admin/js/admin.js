@@ -25,6 +25,18 @@ document.addEventListener( 'DOMContentLoaded', function () {
 		}
 	}
 
+
+	var repoField = document.getElementById( 'wp_git_puller_repo_url' );
+	var channelRadios = document.querySelectorAll( 'input[name="channel"][data-repo]' );
+
+	Array.prototype.forEach.call( channelRadios, function ( radio ) {
+		radio.addEventListener( 'change', function () {
+			if ( radio.checked && repoField ) {
+				repoField.value = radio.getAttribute( 'data-repo' );
+			}
+		} );
+	} );
+
 	var forms = document.querySelectorAll( '.wp-git-puller form' );
 
 	Array.prototype.forEach.call( forms, function ( form ) {

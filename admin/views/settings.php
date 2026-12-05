@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<h2>
 				<span class="wpgp-step-no">1</span>
 				<?php esc_html_e( '配置项目信息', 'wp-git-puller' ); ?>
-				<?php if ( '' !== $repo_url && ! empty( $path ) ) : ?>
+				<?php if ( ! empty( $path ) ) : ?>
 					<span class="wpgp-status-badge wpgp-status-ok wpgp-card-badge"><?php esc_html_e( '已填写', 'wp-git-puller' ); ?></span>
 				<?php else : ?>
 					<span class="wpgp-status-badge wpgp-status-off wpgp-card-badge"><?php esc_html_e( '未填写', 'wp-git-puller' ); ?></span>
@@ -36,21 +36,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php wp_nonce_field( 'wp_git_puller_settings' ); ?>
 				<input type="hidden" name="wp_git_puller_settings" value="1">
 				<div class="wpgp-field">
-					<label><?php esc_html_e( '默认更新渠道', 'wp-git-puller' ); ?></label>
+					<label><?php esc_html_e( '更新渠道', 'wp-git-puller' ); ?></label>
 					<div class="wpgp-channel-options">
-						<label><input type="radio" name="channel" value="gitee" <?php checked( $channel, 'gitee' ); ?>> <?php esc_html_e( 'Gitee 主仓（国内推荐）', 'wp-git-puller' ); ?></label>
-						<label><input type="radio" name="channel" value="github" <?php checked( $channel, 'github' ); ?>> <?php esc_html_e( 'GitHub 镜像（海外推荐）', 'wp-git-puller' ); ?></label>
+						<label><input type="radio" name="channel" value="gitee" data-repo="<?php echo esc_attr( $channel_repos['gitee'] ); ?>" <?php checked( $channel, 'gitee' ); ?>> <?php esc_html_e( '国内（Gitee）', 'wp-git-puller' ); ?></label>
+						<label><input type="radio" name="channel" value="github" data-repo="<?php echo esc_attr( $channel_repos['github'] ); ?>" <?php checked( $channel, 'github' ); ?>> <?php esc_html_e( '海外（GitHub）', 'wp-git-puller' ); ?></label>
 					</div>
-					<p class="description"><?php esc_html_e( '仪表盘可随时切换渠道；切换后需先“测试并初始化当前渠道”。', 'wp-git-puller' ); ?></p>
+					<p class="description"><?php esc_html_e( '只需选择国内或海外，仓库地址会自动切换。', 'wp-git-puller' ); ?></p>
 				</div>
 				<div class="wpgp-field">
-					<label for="wp_git_puller_gitee_repo_url"><?php esc_html_e( 'Gitee 主仓地址（SSH）', 'wp-git-puller' ); ?></label>
-					<input type="text" id="wp_git_puller_gitee_repo_url" name="gitee_repo_url" value="<?php echo esc_attr( $gitee_repo_url ); ?>" class="regular-text code wpgp-input" placeholder="git@gitee.com:lkdeer/WP-Git-Puller.git">
-				</div>
-				<div class="wpgp-field">
-					<label for="wp_git_puller_github_repo_url"><?php esc_html_e( 'GitHub 镜像地址（SSH）', 'wp-git-puller' ); ?></label>
-					<input type="text" id="wp_git_puller_github_repo_url" name="github_repo_url" value="<?php echo esc_attr( $github_repo_url ); ?>" class="regular-text code wpgp-input" placeholder="git@github.com:lkdeer/WP-Git-Puller.git">
-					<p class="description"><?php esc_html_e( '镜像仓库由主仓自动同步；这里填写只读部署密钥对应的 SSH 地址。', 'wp-git-puller' ); ?></p>
+					<label for="wp_git_puller_repo_url"><?php esc_html_e( '当前仓库地址（自动切换）', 'wp-git-puller' ); ?></label>
+					<input type="text" id="wp_git_puller_repo_url" value="<?php echo esc_attr( $repo_url ); ?>" class="regular-text code wpgp-input" readonly>
+					<p class="description"><?php esc_html_e( '仓库地址由插件内置固定，无需手动填写。', 'wp-git-puller' ); ?></p>
 				</div>
 				<div class="wpgp-field">
 					<label for="wp_git_puller_local_path"><?php esc_html_e( '项目本地 Git 仓库目录', 'wp-git-puller' ); ?></label>
@@ -105,7 +101,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			<div class="notice notice-info wpgp-inline-notice">
 				<p>
-					<?php esc_html_e( '请把同一公钥分别添加到 Gitee 主仓与 GitHub 镜像仓库的部署密钥（Gitee：仓库 → 管理 → 部署公钥；GitHub：Settings → Deploy keys），标题可填 wp-git-puller，并务必勾选 Read only（只读权限）。', 'wp-git-puller' ); ?>
+					<?php esc_html_e( '请把公钥添加到所选渠道仓库的部署密钥（国内 Gitee：仓库 → 管理 → 部署公钥；海外 GitHub：Settings → Deploy keys），标题可填 wp-git-puller，并务必勾选 Read only（只读权限）。', 'wp-git-puller' ); ?>
 				</p>
 			</div>
 

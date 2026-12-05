@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       WP-Git-Puller
  * Plugin URI:        https://gitee.com/lkdeer/WP-Git-Puller
- * Description:       双更新渠道（Gitee 主仓 / GitHub 镜像）的 Git 拉取与版本回滚面板，仅管理员可用。
- * Version:           1.5.0
+ * Description:       双更新渠道（国内 Gitee / 海外 GitHub）的 Git 拉取与版本回滚面板，仅管理员可用。
+ * Version:           1.0.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            WP Git Puller
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WP_GIT_PULLER_VERSION', '1.5.0' );
+define( 'WP_GIT_PULLER_VERSION', '1.0.0' );
 define( 'WP_GIT_PULLER_PLUGIN_FILE', __FILE__ );
 define( 'WP_GIT_PULLER_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WP_GIT_PULLER_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
