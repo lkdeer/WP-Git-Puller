@@ -391,7 +391,9 @@ class WP_Git_Puller {
 		$test   = $this->run_process( $ssh, $path, $env );
 		$entries[] = $this->format_log_entry( __( '测试 SSH 连通性', 'wp-git-puller' ), $test );
 
-		$text = strtolower( $test['stdout'] . ' ' . $test['stderr'] );
+		$text = $test['stdout'] . ' ' . $test['stderr'];
+		$text = preg_replace( '/\x1B\[[0-9;]*[A-Za-z]/', '', $text );
+		$text = strtolower( preg_replace( '/\s+/', ' ', (string) $text ) );
 		if ( false === strpos( $text, 'successfully authenticated' ) ) {
 			$this->append_log( implode( "\n\n", $entries ) );
 			$message = __( 'SSH 连通性校验失败，请确认公钥已添加到远程仓库部署密钥并勾选只读权限。', 'wp-git-puller' );
