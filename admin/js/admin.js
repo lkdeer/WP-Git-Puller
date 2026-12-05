@@ -25,18 +25,6 @@ document.addEventListener( 'DOMContentLoaded', function () {
 		}
 	}
 
-
-	var repoField = document.getElementById( 'wp_git_puller_repo_url' );
-	var channelRadios = document.querySelectorAll( 'input[name="channel"][data-repo]' );
-
-	Array.prototype.forEach.call( channelRadios, function ( radio ) {
-		radio.addEventListener( 'change', function () {
-			if ( radio.checked && repoField ) {
-				repoField.value = radio.getAttribute( 'data-repo' );
-			}
-		} );
-	} );
-
 	var forms = document.querySelectorAll( '.wp-git-puller form' );
 
 	Array.prototype.forEach.call( forms, function ( form ) {
@@ -77,6 +65,18 @@ document.addEventListener( 'DOMContentLoaded', function () {
 					button.textContent = original;
 				}, 1500 );
 			} );
+		} );
+	} );
+
+
+	var selfRepoField = document.getElementById( 'wp_git_puller_self_repo_url' );
+	var selfRadios = document.querySelectorAll( 'input[name="self_channel"][data-repo]' );
+
+	Array.prototype.forEach.call( selfRadios, function ( radio ) {
+		radio.addEventListener( 'change', function () {
+			if ( radio.checked && selfRepoField ) {
+				selfRepoField.value = radio.getAttribute( 'data-repo' );
+			}
 		} );
 	} );
 

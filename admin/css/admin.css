@@ -1,14 +1,14 @@
-.wp-git-puller .wpgp-muted {
+.wp-git-puller .wp-git-puller-muted {
 	color: #8c8f94;
 }
 
-.wp-git-puller .wpgp-widget-intro {
+.wp-git-puller .wp-git-puller-widget-intro {
 	margin: 0 0 12px;
 	color: #50575e;
 	line-height: 1.7;
 }
 
-.wp-git-puller .wpgp-widget-settings {
+.wp-git-puller .wp-git-puller-widget-settings {
 	float: right;
 	margin-left: 10px;
 	white-space: nowrap;
@@ -17,7 +17,7 @@
 	padding: 3px 10px;
 }
 
-.wp-git-puller .wpgp-row {
+.wp-git-puller .wp-git-puller-row {
 	display: flex;
 	gap: 12px;
 	align-items: flex-start;
@@ -25,38 +25,38 @@
 	border-bottom: 1px solid #dcdcde;
 }
 
-.wp-git-puller .wpgp-row-label {
+.wp-git-puller .wp-git-puller-row-label {
 	flex: 0 0 130px;
 	font-weight: 600;
 	color: #3c434a;
 	line-height: 28px;
 }
 
-.wp-git-puller .wpgp-row-value {
+.wp-git-puller .wp-git-puller-row-value {
 	flex: 1;
 	min-width: 0;
 	line-height: 28px;
 }
 
-.wp-git-puller .wpgp-hash {
+.wp-git-puller .wp-git-puller-hash {
 	display: inline-block;
 	padding: 1px 6px;
 	background: #f0f0f1;
 	font-family: Consolas, Monaco, monospace;
 }
 
-.wp-git-puller .wpgp-sep {
+.wp-git-puller .wp-git-puller-sep {
 	margin: 0 5px;
 	color: #8c8f94;
 }
 
-.wp-git-puller .wpgp-status-cell .notice {
+.wp-git-puller .wp-git-puller-status-cell .notice {
 	margin: 0;
 	padding: 5px 10px;
 	line-height: 1.6;
 }
 
-.wp-git-puller .wpgp-buttons {
+.wp-git-puller .wp-git-puller-buttons {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
@@ -77,17 +77,17 @@
 	color: #fff;
 }
 
-.wp-git-puller .wpgp-row-rollback select {
+.wp-git-puller .wp-git-puller-row-rollback select {
 	max-width: calc(100% - 130px);
 	margin-right: 8px;
 	vertical-align: middle;
 }
 
-.wp-git-puller .wpgp-log-box {
+.wp-git-puller .wp-git-puller-log-box {
 	margin-top: 14px;
 }
 
-.wp-git-puller .wpgp-log-title {
+.wp-git-puller .wp-git-puller-log-title {
 	font-weight: 600;
 	margin-bottom: 6px;
 }
@@ -106,7 +106,7 @@
 }
 
 /* ---------- 初始化三步横向布局 ---------- */
-.wp-git-puller .wpgp-init-grid {
+.wp-git-puller .wp-git-puller-init-grid {
 	display: grid;
 	grid-template-columns: repeat( 3, minmax( 0, 1fr ) );
 	gap: 14px;
@@ -114,7 +114,7 @@
 	margin: 16px 0 0;
 }
 
-.wp-git-puller .wpgp-card {
+.wp-git-puller .wp-git-puller-card {
 	background: #fff;
 	border: 1px solid #c3c4c7;
 	border-radius: 4px;
@@ -122,17 +122,17 @@
 	margin: 0;
 }
 
-.wp-git-puller .wpgp-init-grid .wpgp-step {
+.wp-git-puller .wp-git-puller-init-grid .wp-git-puller-step {
 	display: flex;
 	flex-direction: column;
 }
 
-.wp-git-puller .wpgp-card-action {
+.wp-git-puller .wp-git-puller-card-action {
 	margin-top: auto;
 	padding-top: 10px;
 }
 
-.wp-git-puller .wpgp-card h2 {
+.wp-git-puller .wp-git-puller-card h2 {
 	font-size: 14px;
 	line-height: 1.4;
 	margin: 0 0 10px;
@@ -144,11 +144,11 @@
 	gap: 6px;
 }
 
-.wp-git-puller .wpgp-init-intro {
+.wp-git-puller .wp-git-puller-init-intro {
 	color: #50575e;
 }
 
-.wp-git-puller .wpgp-step-no {
+.wp-git-puller .wp-git-puller-step-no {
 	display: inline-block;
 	flex: 0 0 22px;
 	width: 22px;
@@ -161,53 +161,53 @@
 	font-size: 12px;
 }
 
-.wp-git-puller .wpgp-card-badge {
+.wp-git-puller .wp-git-puller-card-badge {
 	margin-left: auto;
 	font-size: 11px;
 	line-height: 1.6;
 	padding: 2px 7px;
 }
 
-.wp-git-puller .wpgp-card-desc {
+.wp-git-puller .wp-git-puller-card-desc {
 	margin: 0 0 10px;
 	font-size: 12px;
 	line-height: 1.6;
 }
 
-.wp-git-puller .wpgp-field {
+.wp-git-puller .wp-git-puller-field {
 	margin-bottom: 12px;
 }
 
-.wp-git-puller .wpgp-field label {
+.wp-git-puller .wp-git-puller-field label {
 	display: block;
 	font-weight: 600;
 	color: #3c434a;
 	margin-bottom: 4px;
 }
 
-.wp-git-puller .wpgp-field .description {
+.wp-git-puller .wp-git-puller-field .description {
 	margin: 4px 0 0;
 	font-size: 11px;
 	line-height: 1.5;
 }
 
-.wp-git-puller .wpgp-input {
+.wp-git-puller .wp-git-puller-input {
 	width: 100%;
 	max-width: 100%;
 	box-sizing: border-box;
 }
 
-.wp-git-puller .wpgp-field-checkbox label {
+.wp-git-puller .wp-git-puller-field-checkbox label {
 	font-weight: 400;
 }
 
-.wp-git-puller .wpgp-copy-row {
+.wp-git-puller .wp-git-puller-copy-row {
 	display: flex;
 	gap: 6px;
 	align-items: center;
 }
 
-.wp-git-puller .wpgp-copy-row .button {
+.wp-git-puller .wp-git-puller-copy-row .button {
 	white-space: nowrap;
 	flex: 0 0 auto;
 	font-size: 12px;
@@ -216,7 +216,7 @@
 	min-height: 28px;
 }
 
-.wp-git-puller .wpgp-key-box {
+.wp-git-puller .wp-git-puller-key-box {
 	flex: 1;
 	min-width: 0;
 	width: 100%;
@@ -230,96 +230,122 @@
 	padding: 2px 8px;
 }
 
-.wp-git-puller .wpgp-key-path {
+.wp-git-puller .wp-git-puller-key-path {
 	margin: 5px 0 0;
 	color: #8c8f94;
 	font-size: 11px;
 	word-break: break-all;
 }
 
-.wp-git-puller .wpgp-inline-notice {
+.wp-git-puller .wp-git-puller-inline-notice {
 	margin: 10px 0 0;
 	padding: 6px 10px;
 	font-size: 12px;
 }
 
-.wp-git-puller .wpgp-inline-notice p {
+.wp-git-puller .wp-git-puller-inline-notice p {
 	margin: 0;
 	line-height: 1.6;
 }
 
-.wp-git-puller .wpgp-status-badge {
+.wp-git-puller .wp-git-puller-status-badge {
 	display: inline-block;
 	padding: 3px 10px;
 	border-radius: 3px;
 	font-weight: 600;
 }
 
-.wp-git-puller .wpgp-status-ok {
+.wp-git-puller .wp-git-puller-status-ok {
 	background: #edfaef;
 	color: #006b1b;
 }
 
-.wp-git-puller .wpgp-status-off {
+.wp-git-puller .wp-git-puller-status-off {
 	background: #fcf0f1;
 	color: #b32d2e;
 }
 
-.wp-git-puller .wpgp-log-card {
+.wp-git-puller .wp-git-puller-log-card {
 	margin-top: 14px;
 }
 
-.wp-git-puller .wpgp-log-card .wp-git-puller-log {
+.wp-git-puller .wp-git-puller-log-card .wp-git-puller-log {
 	min-height: 110px;
 	max-height: 220px;
 }
 
-.wp-git-puller .wpgp-channel-options {
+.wp-git-puller .wp-git-puller-self-update-card {
+	margin-top: 14px;
+}
+
+.wp-git-puller .wp-git-puller-self-block {
+	margin-top: 14px;
+	padding-top: 12px;
+	border-top: 1px solid #dcdcde;
+}
+
+.wp-git-puller .wp-git-puller-self-block h3 {
+	margin: 0 0 8px;
+	font-size: 13px;
+}
+
+.wp-git-puller .wp-git-puller-channel-options {
 	display: flex;
 	gap: 16px;
 	flex-wrap: wrap;
 }
 
-.wp-git-puller .wpgp-channel-options label {
+.wp-git-puller .wp-git-puller-channel-options label {
 	font-weight: 400;
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
 }
 
-.wp-git-puller .wpgp-channel-select {
-	max-width: 100%;
-	vertical-align: middle;
+.wp-git-puller .wp-git-puller-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
 }
 
-.wp-git-puller .wpgp-row-value .description {
-	display: block;
-	margin-top: 4px;
+.wp-git-puller .wp-git-puller-button-danger {
+	background: #b32d2e;
+	border-color: #b32d2e;
+	color: #fff;
+	text-shadow: none;
+	box-shadow: none;
+}
+
+.wp-git-puller .wp-git-puller-button-danger:hover,
+.wp-git-puller .wp-git-puller-button-danger:focus {
+	background: #a02021;
+	border-color: #a02021;
+	color: #fff;
 }
 
 @media screen and (max-width: 1100px) {
-	.wp-git-puller .wpgp-init-grid {
+	.wp-git-puller .wp-git-puller-init-grid {
 		grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
 	}
 }
 
 @media screen and (max-width: 782px) {
-	.wp-git-puller .wpgp-row {
+	.wp-git-puller .wp-git-puller-row {
 		flex-direction: column;
 		gap: 2px;
 	}
 
-	.wp-git-puller .wpgp-row-label {
+	.wp-git-puller .wp-git-puller-row-label {
 		flex: auto;
 		line-height: 1.5;
 	}
 
-	.wp-git-puller .wpgp-row-rollback select {
+	.wp-git-puller .wp-git-puller-row-rollback select {
 		max-width: 100%;
 		margin-bottom: 8px;
 	}
 
-	.wp-git-puller .wpgp-init-grid {
+	.wp-git-puller .wp-git-puller-init-grid {
 		grid-template-columns: 1fr;
 		gap: 12px;
 	}

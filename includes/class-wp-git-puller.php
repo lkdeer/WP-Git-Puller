@@ -13,13 +13,15 @@ class WP_Git_Puller {
 	const SETTINGS_SLUG  = 'wp-git-puller-settings';
 	const WIDGET_ID      = 'wp_git_puller_dashboard';
 
-	const REPO_GITEE  = 'git@gitee.com:lkdeer/WP-Git-Puller.git';
-	const REPO_GITHUB = 'git@github.com:lkdeer/WP-Git-Puller.git';
-
-	const OPTION_CHANNEL   = 'wp_git_puller_channel';
+	const OPTION_REPO      = 'wp_git_puller_repo_url';
+	const OPTION_PATH      = 'wp_git_puller_local_path';
 	const OPTION_CONFIRMED = 'wp_git_puller_confirmed';
 	const OPTION_SHOW      = 'wp_git_puller_show_dashboard';
-	const OPTION_CONNECTION = 'wp_git_puller_connection';
+	const OPTION_CONNECTION     = 'wp_git_puller_connection';
+	const SELF_REPO_GITEE      = 'git@gitee.com:lkdeer/WP-Git-Puller.git';
+	const SELF_REPO_GITHUB     = 'git@github.com:lkdeer/WP-Git-Puller.git';
+	const OPTION_SELF_CHANNEL  = 'wp_git_puller_self_channel';
+	const OPTION_SELF_CONNECTION = 'wp_git_puller_self_connection';
 
 	/**
 	 * @var WP_Git_Puller|null
@@ -37,10 +39,13 @@ class WP_Git_Puller {
 	}
 
 	public static function activate() {
-		add_option( self::OPTION_CHANNEL, 'gitee' );
+		add_option( self::OPTION_REPO, '' );
+		add_option( self::OPTION_PATH, ABSPATH );
 		add_option( self::OPTION_CONFIRMED, array() );
 		add_option( self::OPTION_SHOW, '1' );
-		add_option( self::OPTION_CONNECTION, array() );
+		add_option( self::OPTION_CONNECTION, '' );
+		add_option( self::OPTION_SELF_CHANNEL, 'gitee' );
+		add_option( self::OPTION_SELF_CONNECTION, '' );
 	}
 
 	public static function deactivate() {
@@ -48,11 +53,13 @@ class WP_Git_Puller {
 	}
 
 	public static function uninstall() {
-		delete_option( self::OPTION_CHANNEL );
-		delete_option( 'wp_git_puller_local_path' );
+		delete_option( self::OPTION_REPO );
+		delete_option( self::OPTION_PATH );
 		delete_option( self::OPTION_CONFIRMED );
 		delete_option( self::OPTION_SHOW );
 		delete_option( self::OPTION_CONNECTION );
+		delete_option( self::OPTION_SELF_CHANNEL );
+		delete_option( self::OPTION_SELF_CONNECTION );
 	}
 
 	private function __construct() {
@@ -96,7 +103,7 @@ class WP_Git_Puller {
 
 		wp_add_dashboard_widget(
 			self::WIDGET_ID,
-			__( 'Git 代码同步', 'wp-git-puller' ),
+			__( 'GitHub 代码同步', 'wp-git-puller' ),
 			array( $this, 'render_dashboard_widget' )
 		);
 	}
@@ -118,19 +125,21 @@ class WP_Git_Puller {
 			wp_die( esc_html__( '权限不足。', 'wp-git-puller' ), '', array( 'response' => 403 ) );
 		}
 
-		$notice        = $this->get_notice();
-		$channel       = $this->get_active_channel();
-		$channel_repos = array(
-			'gitee'  => self::REPO_GITEE,
-			'github' => self::REPO_GITHUB,
-		);
-		$repo_url       = $this->get_repo_url( $channel );
+		$notice         = $this->get_notice();
+		$repo_url       = $this->get_repo_url();
+		$path           = (string) get_option( self::OPTION_PATH, '' );
 		$show_dashboard = $this->is_widget_enabled();
 		$key_path       = $this->get_key_path();
 		$key_exists     = ( '' !== $key_path && file_exists( $key_path ) );
 		$pub_key        = $this->get_public_key();
 		$connected      = $this->is_connected();
 		$log            = $this->get_log();
+		$self_channel   = $this->get_self_channel();
+		$self_repo_url  = $this->get_self_repo_url();
+		$self_key_path  = $this->get_self_key_path();
+		$self_key_exists = ( '' !== $self_key_path && file_exists( $self_key_path ) );
+		$self_pub_key   = $this->get_self_public_key();
+		$self_connected = $this->is_self_connected();
 
 		include WP_GIT_PULLER_PLUGIN_DIR . 'admin/views/settings.php';
 	}
@@ -167,6 +176,26 @@ class WP_Git_Puller {
 	 * ---------------------------------------------------------------- */
 
 	public function handle_actions() {
+		if ( isset( $_POST['wp_git_puller_self_channel'] ) ) {
+			$this->handle_self_channel_save();
+			return;
+		}
+
+		if ( isset( $_POST['wp_git_puller_self_key'] ) ) {
+			$this->handle_self_key_action();
+			return;
+		}
+
+		if ( isset( $_POST['wp_git_puller_self_test'] ) ) {
+			$this->handle_self_test();
+			return;
+		}
+
+		if ( isset( $_POST['wp_git_puller_self_action'] ) ) {
+			$this->handle_self_action();
+			return;
+		}
+
 		if ( isset( $_POST['wp_git_puller_settings'] ) ) {
 			$this->handle_settings_save();
 			return;
@@ -178,10 +207,6 @@ class WP_Git_Puller {
 		}
 
 		if ( isset( $_POST['wp_git_puller_test'] ) ) {
-			if ( ! current_user_can( self::CAPABILITY ) ) {
-				wp_die( esc_html__( '权限不足。', 'wp-git-puller' ), '', array( 'response' => 403 ) );
-			}
-			check_admin_referer( 'wp_git_puller_test' );
 			$this->handle_test();
 			return;
 		}
@@ -204,15 +229,6 @@ class WP_Git_Puller {
 			$this->redirect_back();
 		}
 
-		$channel = isset( $_POST['channel'] ) ? sanitize_key( wp_unslash( $_POST['channel'] ) ) : $this->get_active_channel();
-		$channel = $this->normalize_channel( $channel );
-		update_option( self::OPTION_CHANNEL, $channel, false );
-
-		if ( in_array( $action, array( 'fetch', 'pull', 'force_pull' ), true ) && ! $this->ensure_origin_for_channel( $channel ) ) {
-			$this->set_notice( 'error', __( '切换更新渠道失败，详情见日志。', 'wp-git-puller' ) );
-			$this->redirect_back();
-		}
-
 		if ( ! $this->acquire_lock() ) {
 			$this->set_notice( 'error', __( '上一个操作仍在执行，请稍后再试。', 'wp-git-puller' ) );
 			$this->redirect_back();
@@ -220,7 +236,7 @@ class WP_Git_Puller {
 
 		switch ( $action ) {
 			case 'test_remote':
-				$this->handle_test();
+				$this->handle_test_remote();
 				break;
 			case 'fetch':
 				$this->handle_fetch();
@@ -250,11 +266,23 @@ class WP_Git_Puller {
 
 		check_admin_referer( 'wp_git_puller_settings' );
 
-		$channel_raw = isset( $_POST['channel'] ) ? sanitize_key( wp_unslash( $_POST['channel'] ) ) : '';
-		$channel     = $this->normalize_channel( $channel_raw );
-		$show_raw    = isset( $_POST['show_dashboard'] ) ? '1' : '0';
+		$repo_raw  = isset( $_POST['repo_url'] ) ? sanitize_text_field( wp_unslash( $_POST['repo_url'] ) ) : '';
+		$path_raw  = isset( $_POST['local_path'] ) ? sanitize_text_field( wp_unslash( $_POST['local_path'] ) ) : '';
+		$show_raw  = isset( $_POST['show_dashboard'] ) ? '1' : '0';
 
-		update_option( self::OPTION_CHANNEL, $channel, false );
+		if ( '' !== $repo_raw && ! preg_match( '#^git@github\.com:[^\s:/]+/[^\s]+\.git$#i', $repo_raw ) ) {
+			$this->set_notice( 'error', __( 'GitHub 仓库地址必须是 git@ 开头的 SSH 地址，例如 git@github.com:owner/repo.git。', 'wp-git-puller' ) );
+			$this->redirect_back();
+		}
+
+		$path = $this->validate_local_path( $path_raw );
+		if ( '' === $path ) {
+			$this->set_notice( 'error', __( '本地 Git 目录无效：目录不存在或 PHP open_basedir 不允许访问。', 'wp-git-puller' ) );
+			$this->redirect_back();
+		}
+
+		update_option( self::OPTION_REPO, $repo_raw, false );
+		update_option( self::OPTION_PATH, $path, false );
 		update_option( self::OPTION_SHOW, $show_raw, false );
 
 		$this->set_notice( 'success', __( '初始化配置已保存。', 'wp-git-puller' ) );
@@ -302,14 +330,19 @@ class WP_Git_Puller {
 		@chmod( $pub, 0644 );
 		$this->ensure_ssh_config( $path, $key );
 
-		$this->set_notice( 'success', __( '新专用 SSH 密钥已生成。请复制最新公钥并替换仓库部署密钥中的旧密钥（只读权限），然后重新执行连通性测试。', 'wp-git-puller' ) );
+		$this->set_notice( 'success', __( '新专用 SSH 密钥已生成。请复制最新公钥并替换 GitHub 仓库 Deploy keys 中的旧密钥（只读权限），然后重新执行连通性测试。', 'wp-git-puller' ) );
 		$this->redirect_to( self::SETTINGS_SLUG );
 	}
 
 	private function handle_test() {
-		$channel = $this->get_active_channel();
-		$path    = $this->get_local_path();
-		$repo    = $this->get_repo_url( $channel );
+		if ( ! current_user_can( self::CAPABILITY ) ) {
+			wp_die( esc_html__( '权限不足。', 'wp-git-puller' ), '', array( 'response' => 403 ) );
+		}
+
+		check_admin_referer( 'wp_git_puller_test' );
+
+		$path = $this->get_local_path();
+		$repo = $this->get_repo_url();
 		$key  = $this->get_key_path();
 		$pub  = $key . '.pub';
 
@@ -348,13 +381,13 @@ class WP_Git_Puller {
 		}
 
 		$env       = array( 'HOME' => $path, 'USERPROFILE' => $path );
-		$test      = $this->run_process( array( 'ssh', '-T', 'git@' . $this->get_repo_host( $channel ) ), $path, $env );
+		$test      = $this->run_process( array( 'ssh', '-T', 'git@github.com' ), $path, $env );
 		$entries[] = $this->format_log_entry( __( '测试 SSH 连通性', 'wp-git-puller' ), $test );
 
 		$text = strtolower( $test['stdout'] . ' ' . $test['stderr'] );
 		if ( false === strpos( $text, 'successfully authenticated' ) ) {
 			$this->append_log( implode( "\n\n", $entries ) );
-			$message = __( 'SSH 连通性校验失败，请确认公钥已添加到远程仓库部署密钥并勾选只读权限。', 'wp-git-puller' );
+			$message = __( 'SSH 连通性校验失败，请确认公钥已添加到 GitHub 仓库 Deploy keys 并勾选只读权限。', 'wp-git-puller' );
 			$hint    = $this->git_error_hint( $test );
 			if ( '' !== $hint ) {
 				$message .= ' ' . $hint;
@@ -366,7 +399,7 @@ class WP_Git_Puller {
 		$fetch = $run( array( 'fetch', 'origin', '--prune' ), __( '拉取远程版本信息', 'wp-git-puller' ) );
 		if ( 0 !== (int) $fetch['code'] ) {
 			$this->append_log( implode( "\n\n", $entries ) );
-			$message = __( 'SSH 连通成功，但拉取远程版本失败。请确认部署密钥属于该仓库。', 'wp-git-puller' );
+			$message = __( 'SSH 连通成功，但拉取远程版本失败。请确认 Deploy key 属于该仓库。', 'wp-git-puller' );
 			$hint    = $this->git_error_hint( $fetch );
 			if ( '' !== $hint ) {
 				$message .= ' ' . $hint;
@@ -416,13 +449,46 @@ class WP_Git_Puller {
 		}
 
 		$this->append_log( implode( "\n\n", $entries ) );
-		$this->mark_connected( $channel );
-		$this->set_notice( 'success', sprintf(
-			/* translators: %s: channel label */
-			__( '%s 渠道初始化校验通过：SSH、origin、远程分支与上游跟踪已就绪，版本同步功能已解锁。', 'wp-git-puller' ),
-			$this->get_channel_label( $channel )
-		) );
+		update_option( self::OPTION_CONNECTION, $this->connection_signature(), false );
+		$this->set_notice( 'success', __( '初始化校验通过：SSH、origin、远程分支与上游跟踪已就绪，版本同步功能已解锁。', 'wp-git-puller' ) );
 		$this->redirect_back();
+	}
+
+	private function handle_test_remote() {
+		if ( ! $this->is_connected() ) {
+			$this->set_notice( 'error', __( '请先完成初始化配置与 SSH 连通性测试。', 'wp-git-puller' ) );
+			return;
+		}
+
+		$path = $this->get_local_path();
+		if ( '' === $path ) {
+			$this->set_notice( 'error', __( '请先设置有效的本地 Git 仓库目录。', 'wp-git-puller' ) );
+			return;
+		}
+
+		$result = $this->run_git( array( 'ls-remote', '--heads', 'origin' ), $path );
+		$this->append_log( $this->format_log_entry( __( '测试远程连接', 'wp-git-puller' ), $result ) );
+
+		if ( 0 === (int) $result['code'] ) {
+			$lines = trim( $result['stdout'] );
+			$count = '' === $lines ? 0 : substr_count( $lines, "\n" ) + 1;
+			$this->set_notice(
+				'success',
+				sprintf(
+					/* translators: %d: number of branches */
+					_n( '远程连接正常，读取到 %d 个分支。', '远程连接正常，读取到 %d 个分支。', $count, 'wp-git-puller' ),
+					$count
+				)
+			);
+			return;
+		}
+
+		$message = __( '远程连接失败，详情见日志。', 'wp-git-puller' );
+		$hint    = $this->git_error_hint( $result );
+		if ( '' !== $hint ) {
+			$message .= ' ' . $hint;
+		}
+		$this->set_notice( 'error', $message );
 	}
 
 	private function handle_fetch() {
@@ -436,7 +502,7 @@ class WP_Git_Puller {
 	private function handle_pull() {
 		$this->execute_fixed(
 			array( 'pull', '--ff-only' ),
-			__( '拉取远程更新', 'wp-git-puller' ),
+			__( '拉取 GitHub 更新', 'wp-git-puller' ),
 			__( '代码已更新到最新版本。', 'wp-git-puller' )
 		);
 	}
@@ -463,7 +529,7 @@ class WP_Git_Puller {
 
 		$this->execute_fixed(
 			array( 'pull', '--ff-only' ),
-			__( '丢弃本地改动后拉取远程更新', 'wp-git-puller' ),
+			__( '丢弃本地改动后拉取 GitHub 更新', 'wp-git-puller' ),
 			__( '已丢弃本地未提交改动并拉取到最新版本。', 'wp-git-puller' )
 		);
 	}
@@ -533,6 +599,321 @@ class WP_Git_Puller {
 		);
 	}
 
+
+	/* -----------------------------------------------------------------
+	 * Plugin self-update
+	 * ---------------------------------------------------------------- */
+
+	private function normalize_self_channel( $channel ) {
+		$channel = sanitize_key( (string) $channel );
+		return in_array( $channel, array( 'gitee', 'github' ), true ) ? $channel : 'gitee';
+	}
+
+	private function get_self_channel() {
+		return $this->normalize_self_channel( get_option( self::OPTION_SELF_CHANNEL, 'gitee' ) );
+	}
+
+	private function get_self_repo_url() {
+		return 'github' === $this->get_self_channel() ? self::SELF_REPO_GITHUB : self::SELF_REPO_GITEE;
+	}
+
+	private function get_self_repo_host() {
+		$repo = $this->get_self_repo_url();
+		if ( preg_match( '#^git@([A-Za-z0-9.-]+):#i', $repo, $matches ) ) {
+			return strtolower( $matches[1] );
+		}
+		return '';
+	}
+
+	private function get_self_path() {
+		$path = realpath( WP_GIT_PULLER_PLUGIN_DIR );
+		return false === $path ? '' : trailingslashit( $path );
+	}
+
+	private function get_self_key_path() {
+		$path = $this->get_self_path();
+		if ( '' === $path ) {
+			return '';
+		}
+		return $path . '.ssh' . DIRECTORY_SEPARATOR . 'id_plugin_update';
+	}
+
+	private function get_self_public_key() {
+		$key = $this->get_self_key_path();
+		if ( '' === $key || ! file_exists( $key . '.pub' ) ) {
+			return '';
+		}
+		return trim( (string) file_get_contents( $key . '.pub' ) );
+	}
+
+	private function ensure_self_ssh_config( $path, $key ) {
+		$dir    = $path . '.ssh';
+		$known  = $dir . DIRECTORY_SEPARATOR . 'known_hosts';
+		$config = $dir . DIRECTORY_SEPARATOR . 'config';
+
+		if ( ! is_dir( $dir ) ) {
+			wp_mkdir_p( $dir );
+			@chmod( $dir, 0700 );
+		}
+
+		$key_escaped   = str_replace( '"', '\\"', $key );
+		$known_escaped = str_replace( '"', '\\"', $known );
+		$content = '';
+
+		foreach ( array( 'gitee' => 'gitee.com', 'github' => 'github.com' ) as $channel => $host ) {
+			$content .= 'Host wp-git-puller-' . $channel . "\n";
+			$content .= '    HostName ' . $host . "\n";
+			$content .= "    User git\n";
+			$content .= '    IdentityFile "' . $key_escaped . "\"\n";
+			$content .= "    IdentitiesOnly yes\n";
+			$content .= "    StrictHostKeyChecking accept-new\n";
+			$content .= '    UserKnownHostsFile "' . $known_escaped . "\"\n";
+			$content .= "\n";
+		}
+
+		file_put_contents( $config, $content );
+		@chmod( $config, 0600 );
+	}
+
+	private function self_git_ssh_env() {
+		$key = $this->get_self_key_path();
+		if ( '' === $key || ! file_exists( $key ) ) {
+			return array();
+		}
+
+		$known   = dirname( $key ) . DIRECTORY_SEPARATOR . 'known_hosts';
+		$command = 'ssh -i ' . escapeshellarg( $key )
+			. ' -o IdentitiesOnly=yes'
+			. ' -o StrictHostKeyChecking=accept-new'
+			. ' -o UserKnownHostsFile=' . escapeshellarg( $known );
+
+		return array( 'GIT_SSH_COMMAND' => $command );
+	}
+
+	private function self_run_git( $args ) {
+		return $this->run_git( $args, $this->get_self_path(), $this->self_git_ssh_env() );
+	}
+
+	private function self_connection_signature() {
+		$path = $this->get_self_path();
+		$pub  = $this->get_self_public_key();
+		if ( '' === $path || '' === $pub ) {
+			return '';
+		}
+		return md5( $path . '|' . $this->get_self_repo_url() . '|' . md5( $pub ) );
+	}
+
+	private function is_self_connected() {
+		$signature = $this->self_connection_signature();
+		return '' !== $signature && get_option( self::OPTION_SELF_CONNECTION, '' ) === $signature;
+	}
+
+	private function handle_self_channel_save() {
+		if ( ! current_user_can( self::CAPABILITY ) ) {
+			wp_die( esc_html__( '权限不足。', 'wp-git-puller' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'wp_git_puller_self_channel' );
+
+		$channel = isset( $_POST['self_channel'] ) ? sanitize_key( wp_unslash( $_POST['self_channel'] ) ) : '';
+		$channel = $this->normalize_self_channel( $channel );
+		update_option( self::OPTION_SELF_CHANNEL, $channel, false );
+
+		$this->set_notice( 'success', __( '插件更新渠道已保存，请重新执行插件更新初始化校验。', 'wp-git-puller' ) );
+		$this->redirect_to( self::SETTINGS_SLUG );
+	}
+
+	private function handle_self_key_action() {
+		if ( ! current_user_can( self::CAPABILITY ) ) {
+			wp_die( esc_html__( '权限不足。', 'wp-git-puller' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'wp_git_puller_self_key' );
+
+		$path = $this->get_self_path();
+		if ( '' === $path ) {
+			$this->set_notice( 'error', __( '插件目录无效，无法生成更新密钥。', 'wp-git-puller' ) );
+			$this->redirect_to( self::SETTINGS_SLUG );
+		}
+
+		$key = $this->get_self_key_path();
+		$pub = $key . '.pub';
+		$dir = dirname( $key );
+
+		if ( ! is_dir( $dir ) ) {
+			wp_mkdir_p( $dir );
+			@chmod( $dir, 0700 );
+		}
+
+		@unlink( $key );
+		@unlink( $pub );
+
+		$result = $this->run_process(
+			array( 'ssh-keygen', '-t', 'ed25519', '-N', '', '-f', $key ),
+			$path
+		);
+		$this->append_log( $this->format_log_entry( __( '生成插件自身更新专用 SSH 密钥', 'wp-git-puller' ), $result ) );
+
+		if ( 0 !== (int) $result['code'] || ! file_exists( $pub ) ) {
+			$this->set_notice( 'error', __( '插件自身更新密钥生成失败，详情见日志。', 'wp-git-puller' ) );
+			$this->redirect_to( self::SETTINGS_SLUG );
+		}
+
+		@chmod( $key, 0600 );
+		@chmod( $pub, 0644 );
+		$this->ensure_self_ssh_config( $path, $key );
+
+		$this->set_notice( 'success', __( '插件更新密钥已生成。请复制公钥并添加到所选渠道仓库的部署密钥，然后执行初始化校验。', 'wp-git-puller' ) );
+		$this->redirect_to( self::SETTINGS_SLUG );
+	}
+
+	private function handle_self_test() {
+		if ( ! current_user_can( self::CAPABILITY ) ) {
+			wp_die( esc_html__( '权限不足。', 'wp-git-puller' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'wp_git_puller_self_test' );
+
+		$path = $this->get_self_path();
+		$repo = $this->get_self_repo_url();
+		$key  = $this->get_self_key_path();
+		$pub  = $key . '.pub';
+
+		if ( '' === $path || '' === $repo || ! file_exists( $key ) || ! file_exists( $pub ) ) {
+			$this->set_notice( 'error', __( '请先生成插件自身更新密钥。', 'wp-git-puller' ) );
+			$this->redirect_to( self::SETTINGS_SLUG );
+		}
+
+		$entries = array();
+		$run = function ( $args, $label ) use ( &$entries ) {
+			$result    = $this->self_run_git( $args );
+			$entries[] = $this->format_log_entry( $label, $result );
+			return $result;
+		};
+
+		$check = $run( array( 'rev-parse', '--is-inside-work-tree' ), __( '检查插件目录 Git 仓库', 'wp-git-puller' ) );
+		if ( 0 !== (int) $check['code'] ) {
+			$init = $run( array( 'init' ), __( '初始化插件目录 Git 仓库', 'wp-git-puller' ) );
+			if ( 0 !== (int) $init['code'] ) {
+				$this->append_log( implode( "\n\n", $entries ) );
+				$this->set_notice( 'error', __( '插件目录 Git 初始化失败，详情见日志。', 'wp-git-puller' ) );
+				$this->redirect_to( self::SETTINGS_SLUG );
+			}
+		}
+
+		$remote = $run( array( 'remote', 'get-url', 'origin' ), __( '读取插件更新 origin', 'wp-git-puller' ) );
+		if ( 0 === (int) $remote['code'] ) {
+			$remote_set = $run( array( 'remote', 'set-url', 'origin', $repo ), __( '设置插件更新 origin', 'wp-git-puller' ) );
+		} else {
+			$remote_set = $run( array( 'remote', 'add', 'origin', $repo ), __( '添加插件更新 origin', 'wp-git-puller' ) );
+		}
+		if ( 0 !== (int) $remote_set['code'] ) {
+			$this->append_log( implode( "\n\n", $entries ) );
+			$this->set_notice( 'error', __( '插件更新 origin 配置失败，详情见日志。', 'wp-git-puller' ) );
+			$this->redirect_to( self::SETTINGS_SLUG );
+		}
+
+		$env = array_merge(
+			array( 'HOME' => $path, 'USERPROFILE' => $path ),
+			$this->self_git_ssh_env()
+		);
+		$test = $this->run_process( array( 'ssh', '-T', 'git@' . $this->get_self_repo_host() ), $path, $env );
+		$entries[] = $this->format_log_entry( __( '测试插件更新 SSH 连通性', 'wp-git-puller' ), $test );
+
+		$text = strtolower( $test['stdout'] . ' ' . $test['stderr'] );
+		if ( false === strpos( $text, 'successfully authenticated' ) ) {
+			$this->append_log( implode( "\n\n", $entries ) );
+			$this->set_notice( 'error', __( '插件更新 SSH 校验失败，请确认公钥已添加到所选渠道仓库的部署密钥。', 'wp-git-puller' ) );
+			$this->redirect_to( self::SETTINGS_SLUG );
+		}
+
+		$fetch = $run( array( 'fetch', 'origin', '--prune' ), __( '拉取插件更新版本信息', 'wp-git-puller' ) );
+		if ( 0 !== (int) $fetch['code'] ) {
+			$this->append_log( implode( "\n\n", $entries ) );
+			$this->set_notice( 'error', __( '插件更新仓库连接成功，但拉取版本失败，详情见日志。', 'wp-git-puller' ) );
+			$this->redirect_to( self::SETTINGS_SLUG );
+		}
+
+		$remote_ref = $this->resolve_remote_ref( $path, $this->self_git_ssh_env() );
+		if ( '' === $remote_ref ) {
+			$this->append_log( implode( "\n\n", $entries ) );
+			$this->set_notice( 'error', __( '未找到插件更新仓库的默认分支。', 'wp-git-puller' ) );
+			$this->redirect_to( self::SETTINGS_SLUG );
+		}
+
+		$head = $run( array( 'rev-parse', '--verify', 'HEAD' ), __( '检查插件目录本地提交', 'wp-git-puller' ) );
+		if ( 0 !== (int) $head['code'] ) {
+			$sync = $run( array( 'reset', '--hard', $remote_ref ), __( '对齐插件目录到远程版本', 'wp-git-puller' ) );
+			if ( 0 !== (int) $sync['code'] ) {
+				$this->append_log( implode( "\n\n", $entries ) );
+				$this->set_notice( 'error', __( '插件目录对齐远程版本失败，详情见日志。', 'wp-git-puller' ) );
+				$this->redirect_to( self::SETTINGS_SLUG );
+			}
+		}
+
+		$current = $run( array( 'rev-parse', '--abbrev-ref', 'HEAD' ), __( '读取插件更新分支', 'wp-git-puller' ) );
+		if ( 0 === (int) $current['code'] ) {
+			$branch = trim( $current['stdout'] );
+			if ( '' !== $branch && 'HEAD' !== $branch && preg_match( '/^[A-Za-z0-9._\/-]+$/', $branch ) ) {
+				$upstream = $run( array( 'branch', '--set-upstream-to=' . $remote_ref, $branch ), __( '设置插件更新上游分支', 'wp-git-puller' ) );
+				if ( 0 !== (int) $upstream['code'] ) {
+					$this->append_log( implode( "\n\n", $entries ) );
+					$this->set_notice( 'error', __( '插件更新上游分支设置失败，详情见日志。', 'wp-git-puller' ) );
+					$this->redirect_to( self::SETTINGS_SLUG );
+				}
+			}
+		}
+
+		$this->append_log( implode( "\n\n", $entries ) );
+		update_option( self::OPTION_SELF_CONNECTION, $this->self_connection_signature(), false );
+		$this->set_notice( 'success', __( '插件自身更新初始化校验通过，更新功能已解锁。', 'wp-git-puller' ) );
+		$this->redirect_to( self::SETTINGS_SLUG );
+	}
+
+	private function handle_self_action() {
+		if ( ! current_user_can( self::CAPABILITY ) ) {
+			wp_die( esc_html__( '权限不足。', 'wp-git-puller' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'wp_git_puller_self_action' );
+
+		$action = isset( $_POST['wp_git_puller_self_action'] ) ? sanitize_key( wp_unslash( $_POST['wp_git_puller_self_action'] ) ) : '';
+		if ( ! in_array( $action, array( 'self_fetch', 'self_pull', 'self_force_pull' ), true ) ) {
+			$this->set_notice( 'error', __( '无效的插件更新操作。', 'wp-git-puller' ) );
+			$this->redirect_to( self::SETTINGS_SLUG );
+		}
+
+		if ( ! $this->is_self_connected() ) {
+			$this->set_notice( 'error', __( '请先完成插件自身更新初始化校验。', 'wp-git-puller' ) );
+			$this->redirect_to( self::SETTINGS_SLUG );
+		}
+
+		if ( ! $this->acquire_lock() ) {
+			$this->set_notice( 'error', __( '上一个操作仍在执行，请稍后再试。', 'wp-git-puller' ) );
+			$this->redirect_to( self::SETTINGS_SLUG );
+		}
+
+		$entries = array();
+		$run = function ( $args, $label ) use ( &$entries ) {
+			$result    = $this->self_run_git( $args );
+			$entries[] = $this->format_log_entry( $label, $result );
+			return $result;
+		};
+
+		if ( 'self_fetch' === $action ) {
+			$run( array( 'fetch', 'origin', '--prune' ), __( '刷新插件更新版本', 'wp-git-puller' ) );
+			$message = __( '插件更新版本已刷新。', 'wp-git-puller' );
+		} elseif ( 'self_pull' === $action ) {
+			$run( array( 'pull', '--ff-only' ), __( '拉取插件自身更新', 'wp-git-puller' ) );
+			$message = __( '插件已更新到最新版本。', 'wp-git-puller' );
+		} else {
+			$run( array( 'fetch', 'origin', '--prune' ), __( '刷新插件更新版本', 'wp-git-puller' ) );
+			$run( array( 'reset', '--hard', '@{u}' ), __( '强制同步插件到上游版本', 'wp-git-puller' ) );
+			$message = __( '插件已强制同步到上游版本。', 'wp-git-puller' );
+		}
+
+		$this->append_log( implode( "\n\n", $entries ) );
+		$this->set_notice( 'success', $message );
+		$this->release_lock();
+		$this->redirect_to( self::SETTINGS_SLUG );
+	}
+
 	/* -----------------------------------------------------------------
 	 * Command helpers
 	 * ---------------------------------------------------------------- */
@@ -580,19 +961,19 @@ class WP_Git_Puller {
 		}
 
 		if ( false !== strpos( $text, 'repository not found' ) ) {
-			return __( '提示：远程主机返回“仓库不存在”。请确认 origin 地址正确，且 Deploy key 属于该仓库。', 'wp-git-puller' );
+			return __( '提示：GitHub 返回“仓库不存在”。请确认 origin 地址正确，且 Deploy key 属于该仓库。', 'wp-git-puller' );
 		}
 		if ( false !== strpos( $text, 'permission denied' ) || false !== strpos( $text, 'publickey' ) ) {
-			return __( '提示：SSH 密钥未配置或未授权。请确认公钥已添加到远程仓库部署密钥并勾选只读权限。', 'wp-git-puller' );
+			return __( '提示：SSH 密钥未配置或未授权。请确认公钥已添加到 GitHub 仓库 Deploy keys 且勾选只读权限。', 'wp-git-puller' );
 		}
 		if ( false !== strpos( $text, 'host key verification failed' ) ) {
-			return __( '提示：远程主机指纹校验失败，请检查 known_hosts 文件或网络环境。', 'wp-git-puller' );
+			return __( '提示：GitHub 主机指纹校验失败，请检查 known_hosts 文件或网络环境。', 'wp-git-puller' );
 		}
 		if ( false !== strpos( $text, 'could not resolve host' ) || false !== strpos( $text, 'name or service not known' ) ) {
-			return __( '提示：服务器无法解析远程仓库域名，请检查 DNS 与网络。', 'wp-git-puller' );
+			return __( '提示：服务器无法解析 github.com，请检查 DNS 与网络。', 'wp-git-puller' );
 		}
 		if ( false !== strpos( $text, 'timed out' ) || false !== strpos( $text, 'connection refused' ) ) {
-			return __( '提示：连接远程仓库超时或被拒绝，请检查服务器网络、代理或防火墙。', 'wp-git-puller' );
+			return __( '提示：连接 GitHub 超时或被拒绝，请检查服务器网络、代理或防火墙。', 'wp-git-puller' );
 		}
 
 		return '';
@@ -696,10 +1077,10 @@ class WP_Git_Puller {
 		);
 	}
 
-	private function resolve_remote_ref( $path ) {
+	private function resolve_remote_ref( $path, $extra_env = array() ) {
 		$refs = array( 'origin/HEAD', 'origin/main', 'origin/master' );
 		foreach ( $refs as $ref ) {
-			$result = $this->run_git( array( 'rev-parse', '--verify', '--quiet', $ref ), $path );
+			$result = $this->run_git( array( 'rev-parse', '--verify', '--quiet', $ref ), $path, $extra_env );
 			if ( 0 === (int) $result['code'] && preg_match( '/^[0-9a-f]{40}$/i', trim( $result['stdout'] ) ) ) {
 				return $ref;
 			}
@@ -757,11 +1138,8 @@ class WP_Git_Puller {
 	}
 
 	private function get_dashboard_data() {
-		$channel = $this->get_active_channel();
 		$data = array(
-			'channel'    => $channel,
-			'channels'   => $this->get_channels(),
-			'repo_url'   => $this->get_repo_url( $channel ),
+			'repo_url'   => $this->get_repo_url(),
 			'path'       => $this->get_local_path(),
 			'config_ok'  => false,
 			'connected'  => $this->is_connected(),
@@ -782,7 +1160,7 @@ class WP_Git_Puller {
 		$data['config_ok'] = true;
 
 		if ( ! $data['connected'] ) {
-			$data['error'] = __( '尚未完成初始化：请先在“初始化配置”页生成密钥、添加到远程仓库部署密钥并通过 SSH 连通性测试。', 'wp-git-puller' );
+			$data['error'] = __( '尚未完成初始化：请先在“初始化配置”页生成密钥、添加到 GitHub Deploy keys 并通过 SSH 连通性测试。', 'wp-git-puller' );
 			return $data;
 		}
 
@@ -822,68 +1200,73 @@ class WP_Git_Puller {
 	 * Paths, keys and options
 	 * ---------------------------------------------------------------- */
 
-	private function normalize_channel( $channel ) {
-		$channel = sanitize_key( (string) $channel );
-		return in_array( $channel, array( 'gitee', 'github' ), true ) ? $channel : 'gitee';
-	}
-
-	private function get_active_channel() {
-		return $this->normalize_channel( get_option( self::OPTION_CHANNEL, 'gitee' ) );
-	}
-
-	private function get_channels() {
-		return array(
-			'gitee'  => __( '国内（Gitee）', 'wp-git-puller' ),
-			'github' => __( '海外（GitHub）', 'wp-git-puller' ),
-		);
-	}
-
-	private function get_channel_label( $channel ) {
-		$channels = $this->get_channels();
-		$channel  = $this->normalize_channel( $channel );
-		return isset( $channels[ $channel ] ) ? $channels[ $channel ] : $channels['gitee'];
-	}
-
-	private function get_repo_url( $channel = null ) {
-		$channel = $this->normalize_channel( null === $channel ? $this->get_active_channel() : $channel );
-		return 'github' === $channel ? self::REPO_GITHUB : self::REPO_GITEE;
-	}
-
-	private function get_repo_host( $channel = null ) {
-		$repo = $this->get_repo_url( $channel );
-		if ( preg_match( '#^git@([A-Za-z0-9.-]+):#i', $repo, $matches ) ) {
-			return strtolower( $matches[1] );
-		}
-		return '';
-	}
-
-	private function ensure_origin_for_channel( $channel ) {
-		$channel = $this->normalize_channel( $channel );
-		$path    = $this->get_local_path();
-		$repo    = $this->get_repo_url( $channel );
-		if ( '' === $path || '' === $repo ) {
-			return false;
-		}
-
-		$current = $this->run_git( array( 'remote', 'get-url', 'origin' ), $path );
-		if ( 0 === (int) $current['code'] && trim( $current['stdout'] ) === $repo ) {
-			return true;
-		}
-
-		$args   = 0 === (int) $current['code']
-			? array( 'remote', 'set-url', 'origin', $repo )
-			: array( 'remote', 'add', 'origin', $repo );
-		$result = $this->run_git( $args, $path );
-		$this->append_log( $this->format_log_entry(
-			sprintf( __( '切换更新渠道到 %s', 'wp-git-puller' ), $this->get_channel_label( $channel ) ),
-			$result
-		) );
-		return 0 === (int) $result['code'];
+	private function get_repo_url() {
+		return trim( (string) get_option( self::OPTION_REPO, '' ) );
 	}
 
 	private function get_local_path() {
-		$path = realpath( WP_GIT_PULLER_PLUGIN_DIR );
-		return false === $path ? '' : trailingslashit( $path );
+		return $this->validate_local_path( (string) get_option( self::OPTION_PATH, '' ) );
+	}
+
+	private function validate_local_path( $raw ) {
+		$raw = trim( (string) $raw );
+		if ( '' === $raw ) {
+			$raw = ABSPATH;
+		}
+		if ( ! $this->is_path_allowed( $raw ) ) {
+			return '';
+		}
+
+		$real = realpath( $raw );
+		$root = realpath( ABSPATH );
+
+		if ( false === $real || false === $root || ! is_dir( $real ) ) {
+			return '';
+		}
+
+		$root = rtrim( $root, DIRECTORY_SEPARATOR );
+		$real = rtrim( $real, DIRECTORY_SEPARATOR );
+
+		if ( DIRECTORY_SEPARATOR === '\\' ) {
+			if ( 0 !== stripos( $real, $root . DIRECTORY_SEPARATOR ) && 0 !== strcasecmp( $real, $root ) ) {
+				return '';
+			}
+		} elseif ( 0 !== strpos( $real, $root . DIRECTORY_SEPARATOR ) && $real !== $root ) {
+			return '';
+		}
+
+		return $real;
+	}
+
+	private function is_path_allowed( $path ) {
+		$open_basedir = ini_get( 'open_basedir' );
+		if ( ! $open_basedir ) {
+			return true;
+		}
+
+		$path     = wp_normalize_path( (string) $path );
+		$segments = explode( PATH_SEPARATOR, $open_basedir );
+
+		foreach ( $segments as $allowed ) {
+			$allowed = wp_normalize_path( trim( $allowed ) );
+			if ( '' === $allowed ) {
+				continue;
+			}
+			$allowed = rtrim( $allowed, '/' );
+			if ( '' === $allowed ) {
+				$allowed = '/';
+			}
+
+			if ( DIRECTORY_SEPARATOR === '\\' ) {
+				if ( 0 === stripos( $path, $allowed ) ) {
+					return true;
+				}
+			} elseif ( $path === $allowed || 0 === strpos( $path, $allowed . '/' ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private function get_key_path() {
@@ -914,24 +1297,13 @@ class WP_Git_Puller {
 
 		$key_escaped   = str_replace( '"', '\\"', $key );
 		$known_escaped = str_replace( '"', '\\"', $known );
-		$content = '';
-		$seen    = array();
-		foreach ( array( 'gitee', 'github' ) as $channel ) {
-			$host = $this->get_repo_host( $channel );
-			if ( '' === $host || isset( $seen[ $host ] ) ) {
-				continue;
-			}
-			$seen[ $host ] = true;
-			$alias         = 'wp-git-puller-' . $channel;
-			$content .= 'Host ' . $alias . "\n";
-			$content .= '    HostName ' . $host . "\n";
-			$content .= "    User git\n";
-			$content .= '    IdentityFile "' . $key_escaped . "\"\n";
-			$content .= "    IdentitiesOnly yes\n";
-			$content .= "    StrictHostKeyChecking accept-new\n";
-			$content .= '    UserKnownHostsFile "' . $known_escaped . "\"\n";
-			$content .= "\n";
-		}
+		$content  = "Host github.com\n";
+		$content .= "    HostName github.com\n";
+		$content .= "    User git\n";
+		$content .= '    IdentityFile "' . $key_escaped . "\"\n";
+		$content .= "    IdentitiesOnly yes\n";
+		$content .= "    StrictHostKeyChecking accept-new\n";
+		$content .= '    UserKnownHostsFile "' . $known_escaped . "\"\n";
 
 		file_put_contents( $config, $content );
 		@chmod( $config, 0600 );
@@ -952,36 +1324,18 @@ class WP_Git_Puller {
 		return array( 'GIT_SSH_COMMAND' => $command );
 	}
 
-	private function connection_signature( $channel = null ) {
+	private function connection_signature() {
 		$path = $this->get_local_path();
 		$pub  = $this->get_public_key();
 		if ( '' === $path || '' === $pub ) {
 			return '';
 		}
-		return md5( $path . '|' . $this->get_repo_url( $channel ) . '|' . md5( $pub ) );
+		return md5( $path . '|' . $this->get_repo_url() . '|' . md5( $pub ) );
 	}
 
-	private function mark_connected( $channel ) {
-		$channel    = $this->normalize_channel( $channel );
-		$signatures = get_option( self::OPTION_CONNECTION, array() );
-		if ( ! is_array( $signatures ) ) {
-			$signatures = array();
-		}
-		$signatures[ $channel ] = $this->connection_signature( $channel );
-		update_option( self::OPTION_CONNECTION, $signatures, false );
-	}
-
-	private function is_connected( $channel = null ) {
-		$channel   = $this->normalize_channel( null === $channel ? $this->get_active_channel() : $channel );
-		$signature = $this->connection_signature( $channel );
-		if ( '' === $signature ) {
-			return false;
-		}
-		$stored = get_option( self::OPTION_CONNECTION, array() );
-		if ( ! is_array( $stored ) ) {
-			return $stored === $signature;
-		}
-		return isset( $stored[ $channel ] ) && $stored[ $channel ] === $signature;
+	private function is_connected() {
+		$signature = $this->connection_signature();
+		return '' !== $signature && get_option( self::OPTION_CONNECTION, '' ) === $signature;
 	}
 
 	private function get_confirmed() {
@@ -1033,7 +1387,7 @@ class WP_Git_Puller {
 	}
 
 	private function lock_key() {
-		return 'wp_git_puller_lock_' . md5( $this->get_local_path() );
+		return 'wp_git_puller_lock_' . md5( $this->get_local_path() . ABSPATH );
 	}
 
 	private function set_notice( $type, $message ) {
