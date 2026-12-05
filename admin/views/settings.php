@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<?php endif; ?>
 
 	<p class="wpgp-init-intro">
-		<?php esc_html_e( '按顺序完成三步初始化：配置项目信息 → 生成专用密钥 → 添加 Deploy key 并测试连通性。完成后，版本对比、拉取与回滚功能才会解锁。', 'wp-git-puller' ); ?>
+		<?php esc_html_e( '按顺序完成三步初始化：选择更新渠道 → 生成专用密钥 → 添加 Deploy key 并测试连通性。完成后，插件自身的版本对比、拉取与回滚功能才会解锁。', 'wp-git-puller' ); ?>
 	</p>
 
 	<div class="wpgp-init-grid">
@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<h2>
 				<span class="wpgp-step-no">1</span>
 				<?php esc_html_e( '配置项目信息', 'wp-git-puller' ); ?>
-				<?php if ( ! empty( $path ) ) : ?>
+				<?php if ( ! empty( $repo_url ) ) : ?>
 					<span class="wpgp-status-badge wpgp-status-ok wpgp-card-badge"><?php esc_html_e( '已填写', 'wp-git-puller' ); ?></span>
 				<?php else : ?>
 					<span class="wpgp-status-badge wpgp-status-off wpgp-card-badge"><?php esc_html_e( '未填写', 'wp-git-puller' ); ?></span>
@@ -47,11 +47,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<label for="wp_git_puller_repo_url"><?php esc_html_e( '当前仓库地址（自动切换）', 'wp-git-puller' ); ?></label>
 					<input type="text" id="wp_git_puller_repo_url" value="<?php echo esc_attr( $repo_url ); ?>" class="regular-text code wpgp-input" readonly>
 					<p class="description"><?php esc_html_e( '仓库地址由插件内置固定，无需手动填写。', 'wp-git-puller' ); ?></p>
-				</div>
-				<div class="wpgp-field">
-					<label for="wp_git_puller_local_path"><?php esc_html_e( '项目本地 Git 仓库目录', 'wp-git-puller' ); ?></label>
-					<input type="text" id="wp_git_puller_local_path" name="local_path" value="<?php echo esc_attr( $path ); ?>" class="regular-text code wpgp-input" placeholder="<?php echo esc_attr( ABSPATH ); ?>">
-					<p class="description"><?php esc_html_e( '站点项目根目录绝对路径，需在 open_basedir 允许范围内。留空时用 ABSPATH。', 'wp-git-puller' ); ?></p>
 				</div>
 				<div class="wpgp-field wpgp-field-checkbox">
 					<label for="wp_git_puller_show_dashboard">
@@ -74,7 +69,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php endif; ?>
 			</h2>
 			<p class="description wpgp-card-desc">
-				<?php esc_html_e( '密钥只在当前项目目录生成，不覆盖服务器 ~/.ssh 全局密钥，私钥不会显示在网页上。', 'wp-git-puller' ); ?>
+				<?php esc_html_e( '密钥只在插件目录生成，不覆盖服务器 ~/.ssh 全局密钥，私钥不会显示在网页上。', 'wp-git-puller' ); ?>
 			</p>
 
 			<?php if ( $key_exists ) : ?>
@@ -133,7 +128,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php endif; ?>
 			</p>
 			<p class="description wpgp-card-desc">
-				<?php esc_html_e( '通过专用密钥测试当前渠道的连通性，自动初始化本地仓库、配置 origin 到该渠道、拉取远程分支并设置上游跟踪。', 'wp-git-puller' ); ?>
+				<?php esc_html_e( '通过专用密钥测试当前渠道的连通性，自动初始化插件目录 Git 仓库、配置 origin 到该渠道、拉取远程分支并设置上游跟踪。', 'wp-git-puller' ); ?>
 			</p>
 			<form method="post" class="wpgp-card-action">
 				<?php wp_nonce_field( 'wp_git_puller_test' ); ?>

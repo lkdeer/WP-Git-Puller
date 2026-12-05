@@ -16,8 +16,7 @@ class WP_Git_Puller {
 	const REPO_GITEE  = 'git@gitee.com:lkdeer/WP-Git-Puller.git';
 	const REPO_GITHUB = 'git@github.com:lkdeer/WP-Git-Puller.git';
 
-	const OPTION_CHANNEL = 'wp_git_puller_channel';
-	const OPTION_PATH    = 'wp_git_puller_local_path';
+	const OPTION_CHANNEL   = 'wp_git_puller_channel';
 	const OPTION_CONFIRMED = 'wp_git_puller_confirmed';
 	const OPTION_SHOW      = 'wp_git_puller_show_dashboard';
 	const OPTION_CONNECTION = 'wp_git_puller_connection';
@@ -39,7 +38,6 @@ class WP_Git_Puller {
 
 	public static function activate() {
 		add_option( self::OPTION_CHANNEL, 'gitee' );
-		add_option( self::OPTION_PATH, ABSPATH );
 		add_option( self::OPTION_CONFIRMED, array() );
 		add_option( self::OPTION_SHOW, '1' );
 		add_option( self::OPTION_CONNECTION, array() );
@@ -51,7 +49,7 @@ class WP_Git_Puller {
 
 	public static function uninstall() {
 		delete_option( self::OPTION_CHANNEL );
-		delete_option( self::OPTION_PATH );
+		delete_option( 'wp_git_puller_local_path' );
 		delete_option( self::OPTION_CONFIRMED );
 		delete_option( self::OPTION_SHOW );
 		delete_option( self::OPTION_CONNECTION );
@@ -126,8 +124,7 @@ class WP_Git_Puller {
 			'gitee'  => self::REPO_GITEE,
 			'github' => self::REPO_GITHUB,
 		);
-		$repo_url      = $this->get_repo_url( $channel );
-		$path          = (string) get_option( self::OPTION_PATH, '' );
+		$repo_url       = $this->get_repo_url( $channel );
 		$show_dashboard = $this->is_widget_enabled();
 		$key_path       = $this->get_key_path();
 		$key_exists     = ( '' !== $key_path && file_exists( $key_path ) );
@@ -255,17 +252,9 @@ class WP_Git_Puller {
 
 		$channel_raw = isset( $_POST['channel'] ) ? sanitize_key( wp_unslash( $_POST['channel'] ) ) : '';
 		$channel     = $this->normalize_channel( $channel_raw );
-		$path_raw    = isset( $_POST['local_path'] ) ? sanitize_text_field( wp_unslash( $_POST['local_path'] ) ) : '';
 		$show_raw    = isset( $_POST['show_dashboard'] ) ? '1' : '0';
 
-		$path = $this->validate_local_path( $path_raw );
-		if ( '' === $path ) {
-			$this->set_notice( 'error', __( '本地 Git 目录无效：目录不存在或 PHP open_basedir 不允许访问。', 'wp-git-puller' ) );
-			$this->redirect_back();
-		}
-
 		update_option( self::OPTION_CHANNEL, $channel, false );
-		update_option( self::OPTION_PATH, $path, false );
 		update_option( self::OPTION_SHOW, $show_raw, false );
 
 		$this->set_notice( 'success', __( '初始化配置已保存。', 'wp-git-puller' ) );
@@ -893,68 +882,8 @@ class WP_Git_Puller {
 	}
 
 	private function get_local_path() {
-		return $this->validate_local_path( (string) get_option( self::OPTION_PATH, '' ) );
-	}
-
-	private function validate_local_path( $raw ) {
-		$raw = trim( (string) $raw );
-		if ( '' === $raw ) {
-			$raw = ABSPATH;
-		}
-		if ( ! $this->is_path_allowed( $raw ) ) {
-			return '';
-		}
-
-		$real = realpath( $raw );
-		$root = realpath( ABSPATH );
-
-		if ( false === $real || false === $root || ! is_dir( $real ) ) {
-			return '';
-		}
-
-		$root = rtrim( $root, DIRECTORY_SEPARATOR );
-		$real = rtrim( $real, DIRECTORY_SEPARATOR );
-
-		if ( DIRECTORY_SEPARATOR === '\\' ) {
-			if ( 0 !== stripos( $real, $root . DIRECTORY_SEPARATOR ) && 0 !== strcasecmp( $real, $root ) ) {
-				return '';
-			}
-		} elseif ( 0 !== strpos( $real, $root . DIRECTORY_SEPARATOR ) && $real !== $root ) {
-			return '';
-		}
-
-		return $real;
-	}
-
-	private function is_path_allowed( $path ) {
-		$open_basedir = ini_get( 'open_basedir' );
-		if ( ! $open_basedir ) {
-			return true;
-		}
-
-		$path     = wp_normalize_path( (string) $path );
-		$segments = explode( PATH_SEPARATOR, $open_basedir );
-
-		foreach ( $segments as $allowed ) {
-			$allowed = wp_normalize_path( trim( $allowed ) );
-			if ( '' === $allowed ) {
-				continue;
-			}
-			$allowed = rtrim( $allowed, '/' );
-			if ( '' === $allowed ) {
-				$allowed = '/';
-			}
-
-			if ( DIRECTORY_SEPARATOR === '\\' ) {
-				if ( 0 === stripos( $path, $allowed ) ) {
-					return true;
-				}
-			} elseif ( $path === $allowed || 0 === strpos( $path, $allowed . '/' ) ) {
-				return true;
-			}
-		}
-
-		return false;
+		$path = realpath( WP_GIT_PULLER_PLUGIN_DIR );
+		return false === $path ? '' : trailingslashit( $path );
 	}
 
 	private function get_key_path() {
@@ -1104,7 +1033,7 @@ class WP_Git_Puller {
 	}
 
 	private function lock_key() {
-		return 'wp_git_puller_lock_' . md5( $this->get_local_path() . ABSPATH );
+		return 'wp_git_puller_lock_' . md5( $this->get_local_path() );
 	}
 
 	private function set_notice( $type, $message ) {

@@ -30,14 +30,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<code>git pull --ff-only</code>
 		<?php esc_html_e( '；禁止上传代码到远程仓库。回滚使用', 'wp-git-puller' ); ?>
 		<code>git reset --hard</code>
-		<?php esc_html_e( '，仅影响已跟踪源码，不会处理 .gitignore 中的敏感文件和上传目录。', 'wp-git-puller' ); ?>
+		<?php esc_html_e( '，仅影响插件目录内已跟踪源码，不会处理站点上传目录。', 'wp-git-puller' ); ?>
 		<a class="wpgp-widget-settings button button-danger" href="<?php echo esc_url( admin_url( 'options-general.php?page=' . WP_Git_Puller::SETTINGS_SLUG ) ); ?>">
 			<?php esc_html_e( '初始化配置', 'wp-git-puller' ); ?>
 		</a>
 	</p>
 
 	<div class="wpgp-row">
-		<span class="wpgp-row-label"><?php esc_html_e( '服务器本地版本', 'wp-git-puller' ); ?></span>
+		<span class="wpgp-row-label"><?php esc_html_e( '插件当前版本', 'wp-git-puller' ); ?></span>
 		<span class="wpgp-row-value">
 			<?php if ( $data['local'] ) : ?>
 				<code class="wpgp-hash" title="<?php echo esc_attr( $data['local']['hash'] ); ?>"><?php echo esc_html( substr( $data['local']['hash'], 0, 7 ) ); ?></code>
@@ -110,7 +110,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<?php esc_html_e( '确认版本运行正常', 'wp-git-puller' ); ?>
 				</button>
 				<button type="submit" name="wp_git_puller_action" value="pull" class="button button-primary" <?php disabled( ! $data['connected'] || ! $data['git_ready'], true, true ); ?>>
-					<?php esc_html_e( '拉取远程仓库代码更新服务器', 'wp-git-puller' ); ?>
+					<?php esc_html_e( '拉取仓库代码更新插件', 'wp-git-puller' ); ?>
 				</button>
 				<button type="submit" name="wp_git_puller_action" value="force_pull" class="button" data-confirm="<?php echo esc_attr__( '警告：该操作会先执行 git reset --hard HEAD，丢弃所有 Git 跟踪文件的本地未提交改动，再执行 git pull --ff-only。确定继续吗？', 'wp-git-puller' ); ?>" <?php disabled( ! $data['connected'] || ! $data['git_ready'], true, true ); ?>>
 					<?php esc_html_e( '丢弃本地改动后重新拉取', 'wp-git-puller' ); ?>

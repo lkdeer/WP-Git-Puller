@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WP-Git-Puller
  * Plugin URI:        https://gitee.com/lkdeer/WP-Git-Puller
- * Description:       双更新渠道（国内 Gitee / 海外 GitHub）的 Git 拉取与版本回滚面板，仅管理员可用。
+ * Description:       双更新渠道（国内 Gitee / 海外 GitHub）的插件自身 Git 拉取与版本回滚面板，仅管理员可用。
  * Version:           1.0.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
